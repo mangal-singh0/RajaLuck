@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RajaLuck — Color Prediction & Mini Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- ==================== STEP 1: LANDING / SERVER LIST PAGE ==================== -->
+  <div id="entry-landing" class="entry-landing active">
+    <div class="el-topbar">
+      <button class="el-lang-pill" onclick="showToast('Language: English (EN)')">🇺🇸 EN ⌄</button>
+    </div>
+    <div class="el-hero">
+      <div class="el-balls-art">
+        <span class="el-b1">32</span>
+        <span class="el-b2">10</span>
+        <span class="el-b3">3</span>
+        <span class="el-card-tag">BINGO</span>
+      </div>
+      <div class="el-brand-col">
+        <div class="el-logo"><span>R</span>AJA LUCK</div>
+        <button class="el-action-btn el-app" onclick="showToast('RAJALUCK App APK ready!')">⬇ App</button>
+        <button class="el-action-btn el-serve" onclick="showToast('24/7 Customer Service: @RajaLuckSupport')">🎧 Serve</button>
+      </div>
+    </div>
+
+    <div class="el-divider-band">RAJALUCK Game Best</div>
+    <div class="el-bonus-line">🔥Sign up now and get ₹37 to ₹167 free bonus🔥</div>
+
+    <div class="el-servers-grid" id="el-servers-grid">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- ==================== STEP 2: SPLASH LOADING SCREEN ==================== -->
+  <div id="entry-splash" class="entry-splash">
+    <div class="es-card">
+      <div class="es-logo">👑 RAJALUCK</div>
+      <div class="es-emblem">🤠✨</div>
+      <div class="es-welcome">Welcome to<br/><strong>RAJALUCK</strong></div>
+      <div class="es-sub">Start your adventure now</div>
+      <div class="es-bar-wrap"><div class="es-bar-fill" id="es-bar-fill"></div></div>
+      <div class="es-pct" id="es-pct">0%</div>
+    </div>
+  </div>
+
+  <!-- ==================== STEP 3: REGISTER / LOGIN SCREEN ==================== -->
+  <div id="entry-auth" class="entry-auth">
+    <div class="ea-card">
+      <div class="ea-header">
+        <div class="ea-top">
+          <button class="ea-back" onclick="backToLanding()">‹</button>
+          <span class="ea-brand">👑 RAJALUCK</span>
+          <button class="ea-lang" onclick="showToast('Language: EN')">🌐 EN</button>
+        </div>
+        <h2 id="ea-heading">create your account</h2>
+        <p id="ea-sub">i have account</p>
+      </div>
+
+      <form class="ea-form" onsubmit="submitEntryAuth(event)">
+        <div class="ea-field-lbl">📱 log in via phone number</div>
+        <div class="ea-phone-row">
+          <span class="ea-code">+91 ⌄</span>
+          <input type="tel" id="ea-phone" placeholder="Please enter a phone number" required />
+        </div>
+        <div class="ea-hint">The registered phone number cannot start with 0! Example: 956521888</div>
+
+        <div class="ea-field-lbl">🔒 set a password</div>
+        <div class="ea-input-wrap">
+          <input type="password" id="ea-pass" placeholder="please enter set a password" minlength="6" required />
+        </div>
+
+        <div id="ea-confirm-wrap">
+          <div class="ea-field-lbl">🔒 Confirm password</div>
+          <div class="ea-input-wrap">
+            <input type="password" id="ea-pass2" placeholder="please enter Confirm password" minlength="6" />
+          </div>
+
+          <div class="ea-field-lbl">👥 Invitation Code</div>
+          <div class="ea-input-wrap">
+            <input type="text" id="ea-invite" value="rYcSi46682" />
+          </div>
+          <div class="ea-hint gray">Optional. If you don't have an invitation code yet, you may leave this field blank.</div>
+
+          <label class="ea-agree">
+            <input type="checkbox" id="ea-agree" checked />
+            <span>I have read and agree <strong style="color:#ef4444">Privacy Agreement</strong></span>
+          </label>
+        </div>
+
+        <button type="submit" class="ea-btn-primary" id="ea-primary-btn">register</button>
+        <button type="button" class="ea-btn-outline" id="ea-switch-btn" onclick="toggleEntryAuthMode()">log in</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-shell" style="display:none">
+    <!-- TOP HEADER (Lobby / Main Tabs) -->
+    <header id="main-header" class="top-header">
+      <div class="brand-logo" onclick="navigateTo('home')">
+        <svg class="crown-icon" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 22L1 7L10.5 14L18 3L25.5 14L35 7L33 22H3Z" fill="url(#crownGrad)" stroke="#B91C1C" stroke-width="1.5" stroke-linejoin="round"/>
+          <rect x="4" y="23.5" width="28" height="3" rx="1.5" fill="#D92027"/>
+          <circle cx="18" cy="3" r="2" fill="#FBBF24"/>
+          <circle cx="1.5" cy="7" r="1.8" fill="#FBBF24"/>
+          <circle cx="34.5" cy="7" r="1.8" fill="#FBBF24"/>
+          <defs>
+            <linearGradient id="crownGrad" x1="18" y1="3" x2="18" y2="22" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#FDE047"/>
+              <stop offset="0.55" stop-color="#F59E0B"/>
+              <stop offset="1" stop-color="#DC2626"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-text">RAJALUCK</span>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-circle-btn" title="Notifications" onclick="openModal('mail-modal')">
+          <span class="notif-dot"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+            <path d="M3 7l9 6 9-6"/>
+          </svg>
+        </button>
+        <button class="icon-circle-btn" title="Download App" onclick="showToast('App APK download ready! Add to Home Screen for app mode.')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 4v11m0 0l-4-4m4 4l4-4"/>
+            <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+          </svg>
+        </button>
+        <button class="icon-circle-btn" title="Search Games" onclick="openModal('search-modal')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN SCROLLABLE CONTENT -->
+    <main id="main-content">
+      <!-- ==================== HOME / LOBBY VIEW ==================== -->
+      <section id="view-home" class="page-view active">
+        <!-- Hero Carousel -->
+        <div class="hero-carousel" id="hero-carousel">
+          <div class="hero-slides" id="hero-slides">
+            <!-- Slide 1: Exact match to screenshot -->
+            <div class="hero-slide slide-streak">
+              <div class="slide-bg-glow"></div>
+              <div class="slide-watermark">
+                <svg width="14" height="11" viewBox="0 0 36 28" fill="#FBBF24"><path d="M3 22L1 7L10.5 14L18 3L25.5 14L35 7L33 22H3Z"/></svg>
+                <span>RAJA LUCK</span>
+              </div>
+              <div class="slide-content">
+                <div class="slide-left">
+                  <div class="slide-tag">WINGO</div>
+                  <h2 class="slide-title">WINNING<br/>STREAK BONUS</h2>
+                  <p class="slide-sub">EARN BONUSES THROUGH CONSECUTIVE WINS</p>
+                  <p class="slide-max-label">WITH A MAXIMUM BONUS OF</p>
+                  <div class="slide-amount">₹21,888</div>
+                </div>
+                <div class="slide-right">
+                  <!-- Stylized King + Mascot SVG illustration -->
+                  <svg class="hero-mascot" viewBox="0 0 140 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="90" cy="40" r="36" fill="url(#goldRadial)" opacity="0.35"/>
+                    <circle cx="30" cy="25" r="7" fill="#FBBF24" opacity="0.85"/>
+                    <circle cx="120" cy="22" r="5" fill="#FDE047" opacity="0.9"/>
+                    <circle cx="128" cy="70" r="6" fill="#F59E0B" opacity="0.8"/>
+                    <!-- King Character -->
+                    <path d="M72 30L67 12L78 20L88 8L98 20L109 12L104 30H72Z" fill="#FBBF24" stroke="#92400E" stroke-width="1.5"/>
+                    <circle cx="88" cy="46" r="18" fill="#FDBA74" stroke="#7C2D12" stroke-width="1.5"/>
+                    <path d="M72 44C72 35 104 35 104 44" fill="#451A03"/>
+                    <circle cx="82" cy="45" r="2.3" fill="#1F2937"/>
+                    <circle cx="94" cy="45" r="2.3" fill="#1F2937"/>
+                    <path d="M81 53C85 57 91 57 95 53" stroke="#7C2D12" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M64 115C64 82 112 82 112 115H64Z" fill="#DC2626" stroke="#FBBF24" stroke-width="2"/>
+                    <rect x="82" y="72" width="12" height="43" fill="#FDE047"/>
+                    <!-- Dragon/Mouse Mascot on Left -->
+                    <circle cx="44" cy="72" r="15" fill="#FDE68A" stroke="#B45309" stroke-width="1.5"/>
+                    <circle cx="33" cy="59" r="6" fill="#F59E0B"/>
+                    <circle cx="55" cy="59" r="6" fill="#F59E0B"/>
+                    <circle cx="40" cy="70" r="2" fill="#1F2937"/>
+                    <circle cx="48" cy="70" r="2" fill="#1F2937"/>
+                    <path d="M28 115C28 92 60 92 60 115H28Z" fill="#EA580C" stroke="#FBBF24" stroke-width="1.5"/>
+                    <circle cx="44" cy="95" r="8" fill="#FBBF24"/>
+                    <text x="41" y="99" fill="#92400E" font-size="10" font-weight="bold">₹</text>
+                    <defs>
+                      <radialGradient id="goldRadial" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(90 40) rotate(90) scale(36)">
+                        <stop stop-color="#FDE047"/>
+                        <stop offset="1" stop-color="#FDE047" stop-opacity="0"/>
+                      </radialGradient>
+                    </defs>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Slide 2 -->
+            <div class="hero-slide slide-deposit">
+              <div class="slide-content">
+                <div class="slide-left">
+                  <div class="slide-tag">FIRST DEPOSIT</div>
+                  <h2 class="slide-title">100% BONUS<br/>WELCOME GIFT</h2>
+                  <p class="slide-sub">INSTANT REWARD ON YOUR FIRST RECHARGE</p>
+                  <p class="slide-max-label">UP TO</p>
+                  <div class="slide-amount">₹10,000</div>
+                </div>
+                <div class="slide-right">
+                  <div class="promo-badge-3d">100%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Slide 3 -->
+            <div class="hero-slide slide-agent">
+              <div class="slide-content">
+                <div class="slide-left">
+                  <div class="slide-tag">INVITE & EARN</div>
+                  <h2 class="slide-title">DAILY AGENT<br/>COMMISSION</h2>
+                  <p class="slide-sub">INVITE FRIENDS & EARN LIFETIME REBATES</p>
+                  <p class="slide-max-label">DAILY SALARY UP TO</p>
+                  <div class="slide-amount">₹50,000</div>
+                </div>
+                <div class="slide-right">
+                  <div class="promo-badge-3d">VIP</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="carousel-dots" id="carousel-dots">
+            <span class="dot active" onclick="goToSlide(0)"></span>
+            <span class="dot" onclick="goToSlide(1)"></span>
+            <span class="dot" onclick="goToSlide(2)"></span>
+          </div>
+        </div>
+
+        <!-- Announcement Marquee Bar -->
+        <div class="announcement-bar">
+          <div class="announce-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3 10v4a1 1 0 001 1h3l5 4V5L7 9H4a1 1 0 00-1 1zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+            </svg>
+          </div>
+          <div class="marquee-wrap">
+            <div class="marquee-text">
+              Welcome to RajaLuck! Official Wingo 30s, 1Min, K3, 5D & Trx Win are live 24/7. Instant UPI Deposit & Fast Withdrawal!
+            </div>
+          </div>
+          <button class="more-pill-btn" onclick="openModal('mail-modal')">more &gt;</button>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="category-tabs" id="category-tabs">
+          <button class="cat-tab active" data-cat="lobby" onclick="selectCategory('lobby', this)">
+            <div class="cat-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l2.4 7.4h7.6l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>
+              </svg>
+            </div>
+            <span>Lobby</span>
+          </button>
+          <button class="cat-tab" data-cat="minigames" onclick="selectCategory('minigames', this)">
+            <div class="cat-icon coral">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 6H3a2 2 0 00-2 2v8a2 2 0 002 2h18a2 2 0 002-2V8a2 2 0 00-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm4-3a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/>
+              </svg>
+            </div>
+            <span>Mini Games</span>
+          </button>
+          <button class="cat-tab" data-cat="popular" onclick="selectCategory('popular', this)">
+            <div class="cat-icon orange">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M13.5 2c.2 2.5-1.1 4.4-2.5 5.8C9.7 9.1 9 10.6 9 12.2c0 1.4.8 2.6 2 3.3-.6-.9-.7-2.1-.1-3.1.5-.8 1.5-1.3 2.3-2 .8 1.1 1.8 2 1.8 3.6 0 1.6-1 3-2.5 3.6 2.8-.2 5.5-2.4 5.5-5.8 0-3.3-2.2-6.1-4.5-9.8z"/>
+              </svg>
+            </div>
+            <span>Popular</span>
+          </button>
+          <button class="cat-tab" data-cat="slot" onclick="selectCategory('slot', this)">
+            <div class="cat-icon red">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <rect x="3" y="5" width="18" height="14" rx="3"/>
+                <text x="5.5" y="15" fill="#fff" font-size="8" font-weight="800">777</text>
+              </svg>
+            </div>
+            <span>Slot</span>
+          </button>
+          <button class="cat-tab" data-cat="casino" onclick="selectCategory('casino', this)">
+            <div class="cat-icon purple">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L4 9l8 13 8-13-8-7z"/>
+              </svg>
+            </div>
+            <span>Casino</span>
+          </button>
+        </div>
+
+        <!-- LOTTERY SECTION -->
+        <div class="section-block" id="section-lottery">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Lottery</h3>
+            </div>
+            <button class="reload-pill-btn" onclick="reloadLobby()">Reload</button>
+          </div>
+
+          <div class="lottery-grid">
+            <!-- Win Go Card -->
+            <div class="lottery-card card-wingo" onclick="openGame('wingo')">
+              <span class="hot-badge">HOT</span>
+              <div class="lottery-art">
+                <div class="ball-cluster">
+                  <span class="art-ball b-red">9</span>
+                  <span class="art-ball b-green">5</span>
+                  <span class="art-ball b-purple">0</span>
+                </div>
+              </div>
+              <div class="lottery-info">
+                <div class="lottery-name">Win Go</div>
+                <div class="lottery-sub">Guess the number</div>
+              </div>
+            </div>
+
+            <!-- K3 Card -->
+            <div class="lottery-card card-k3" onclick="openGame('k3')">
+              <div class="lottery-art">
+                <div class="dice-cluster">
+                  <span class="art-dice">⚄</span>
+                  <span class="art-dice d2">⚂</span>
+                </div>
+              </div>
+              <div class="lottery-info">
+                <div class="lottery-name">K3</div>
+                <div class="lottery-sub">Guess the number</div>
+              </div>
+            </div>
+
+            <!-- 5D Card -->
+            <div class="lottery-card card-5d" onclick="openGame('5d')">
+              <div class="lottery-art">
+                <div class="ball-cluster">
+                  <span class="art-ball b-pink">8</span>
+                  <span class="art-ball b-mint">3</span>
+                </div>
+              </div>
+              <div class="lottery-info">
+                <div class="lottery-name">5D</div>
+                <div class="lottery-sub">Guess the number</div>
+              </div>
+            </div>
+
+            <!-- Trx Win Card -->
+            <div class="lottery-card card-trx" onclick="openGame('trx')">
+              <div class="lottery-art">
+                <div class="trx-diamond">◆</div>
+              </div>
+              <div class="lottery-info">
+                <div class="lottery-name">Trx Win</div>
+                <div class="lottery-sub">Guess the number</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WIN GO DRAGON ASSISTANT BANNER -->
+        <div class="dragon-banner" onclick="openModal('dragon-modal')">
+          <div class="dragon-left">
+            <div class="dragon-emblem">
+              <svg viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="21" fill="url(#dragonBg)" stroke="#FBBF24" stroke-width="1.5"/>
+                <path d="M15 29c2-7 8-13 16-13-2 4-1 7 2 9-4 1-6 4-6 8-5-2-8-2-12-4z" fill="#FDE047"/>
+                <circle cx="26" cy="20" r="1.8" fill="#7C2D12"/>
+                <defs>
+                  <linearGradient id="dragonBg" x1="0" y1="0" x2="48" y2="48">
+                    <stop stop-color="#312E81"/>
+                    <stop offset="1" stop-color="#1E1B4B"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="dragon-text">
+              <div class="dragon-title">Win Go Dragon assistant</div>
+              <div class="dragon-sub">Five draws in a row with the same result</div>
+            </div>
+          </div>
+          <button class="dragon-enter-btn">Enter</button>
+        </div>
+
+        <!-- Sticky Search Game Pill -->
+        <div class="home-search-pill" onclick="openModal('search-modal')">
+          <span class="hsp-icon">🔍</span>
+          <span class="hsp-text">search game</span>
+        </div>
+
+        <!-- MINI GAMES SECTION -->
+        <div class="section-block" id="section-minigames">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Mini Games</h3>
+            </div>
+            <button class="reload-pill-btn" onclick="selectCategory('minigames', document.querySelector('[data-cat=minigames]'))">view all</button>
+          </div>
+          <div class="minigames-grid" id="minigames-grid"></div>
+        </div>
+
+        <!-- POPULAR HOT SECTION (4-col grid with 1,2,3 badges) -->
+        <div class="section-block" id="section-popular">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Popular</h3>
+              <span class="pop-hot-pill">HOT</span>
+            </div>
+            <button class="reload-pill-btn" onclick="openGame('wingo')">view all</button>
+          </div>
+          <div class="popular-4grid" id="popular-4grid"></div>
+        </div>
+
+        <!-- SLOT SECTION (3x2 Provider Cards) -->
+        <div class="section-block" id="section-slot">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Slot</h3>
+            </div>
+            <button class="reload-pill-btn" onclick="openGame('wingo')">view all</button>
+          </div>
+          <div class="slot-3grid" id="slot-3grid"></div>
+        </div>
+
+        <!-- PLATFORM RECOMMENDATION SECTION -->
+        <div class="section-block" id="section-recommend">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Platform recommendation</h3>
+            </div>
+            <button class="reload-pill-btn" onclick="openGame('wingo')">view all</button>
+          </div>
+          <div class="slot-3grid" id="recommend-3grid"></div>
+        </div>
+
+        <!-- VIDEO SECTION (EVO Live) -->
+        <div class="section-block" id="section-video">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Video</h3>
+            </div>
+          </div>
+          <div class="wide-banner-card evo-card" onclick="openGame('wingo')">
+            <div class="wb-left">
+              <div class="wb-provider">Evo</div>
+              <div class="wb-title">EVO Live</div>
+              <div class="wb-actions">
+                <span class="live-dot-badge">• LIVE</span>
+                <span class="play-now-pill red">PLAY NOW ▶</span>
+              </div>
+            </div>
+            <div class="wb-art">💃🏻🃏</div>
+          </div>
+        </div>
+
+        <!-- SPORT SECTION (SaBaSports) -->
+        <div class="section-block" id="section-sport">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Sport</h3>
+            </div>
+            <button class="reload-pill-btn" onclick="openGame('wingo')">view all</button>
+          </div>
+          <div class="wide-banner-card saba-card" onclick="openGame('wingo')">
+            <div class="wb-left">
+              <div class="wb-provider">⚽</div>
+              <div class="wb-title">SaBaSports</div>
+              <div class="wb-sub">SPORTS</div>
+              <span class="play-now-pill orange">PLAY NOW ▶</span>
+            </div>
+            <div class="wb-art">🏆</div>
+          </div>
+        </div>
+
+        <!-- FISH SECTION (3x3 Grid) -->
+        <div class="section-block" id="section-fish">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Fish</h3>
+            </div>
+            <button class="reload-pill-btn" onclick="openGame('wingo')">view all</button>
+          </div>
+          <div class="slot-3grid" id="fish-3grid"></div>
+        </div>
+
+        <!-- WINNING DETAILS LIVE FEED -->
+        <div class="section-block" id="section-winning">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>winning details</h3>
+            </div>
+          </div>
+          <div class="winning-feed" id="winning-feed"></div>
+        </div>
+
+        <!-- TODAY'S EARNINGS RANKING PODIUM -->
+        <div class="section-block" id="section-ranking">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="title-bar"></span>
+              <h3>Today's Earnings Ranking</h3>
+            </div>
+          </div>
+          <div class="ranking-podium">
+            <div class="podium-col p-2">
+              <div class="podium-avatar">🦁<span class="p-crown">NO2</span></div>
+              <div class="podium-block b-2">
+                <div class="pb-name">Mem***EMB</div>
+                <div class="pb-amt">₹10,189,901.90</div>
+              </div>
+            </div>
+            <div class="podium-col p-1">
+              <div class="podium-avatar">👑<span class="p-crown gold">NO1</span></div>
+              <div class="podium-block b-1">
+                <div class="pb-name">Mem***I2M</div>
+                <div class="pb-amt">₹41,160,000.00</div>
+              </div>
+            </div>
+            <div class="podium-col p-3">
+              <div class="podium-avatar">🐯<span class="p-crown bronze">NO3</span></div>
+              <div class="podium-block b-3">
+                <div class="pb-name">Mem***ZQT</div>
+                <div class="pb-amt">₹7,448,000.00</div>
+              </div>
+            </div>
+          </div>
+          <div class="ranking-list">
+            <div class="rl-row">
+              <div class="rl-left"><span class="rl-num">4</span><span class="rl-av">🦊</span><strong>Mem***VUQ</strong></div>
+              <span class="rl-amt-pill">₹5,620,344.10</span>
+            </div>
+            <div class="rl-row">
+              <div class="rl-left"><span class="rl-num">5</span><span class="rl-av">🐼</span><strong>Mem***88K</strong></div>
+              <span class="rl-amt-pill">₹4,927,830.40</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== GAME VIEW (Win Go / K3 / 5D / Trx Win) ==================== -->
+      <section id="view-game" class="page-view">
+        <div class="game-top-bar">
+          <button class="back-btn" onclick="navigateTo('home')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+          </button>
+          <div class="game-header-title" id="game-header-title">Win Go</div>
+          <button class="sound-btn" onclick="showToast('Audio effects toggled')">🔊</button>
+        </div>
+
+        <!-- Wallet Banner inside Game -->
+        <div class="game-wallet-card">
+          <div class="wallet-balance-row">
+            <span class="wallet-amt" id="game-wallet-amt">₹1,000.00</span>
+            <button class="refresh-bal-btn" onclick="refreshBalance()">↻</button>
+          </div>
+          <div class="wallet-label">Total Wallet Balance</div>
+          <div class="wallet-action-row">
+            <button class="btn-withdraw" onclick="openWalletModal('withdraw')">Withdraw</button>
+            <button class="btn-deposit" onclick="openWalletModal('deposit')">Deposit</button>
+          </div>
+        </div>
+
+        <!-- Game Mode Tabs (30s / 1Min / 3Min / 5Min) -->
+        <div class="game-mode-tabs" id="game-mode-tabs">
+          <button class="mode-tab active" data-sec="30" onclick="switchGameMode(30, this)">
+            <span class="mode-clock">⏱</span>
+            <span>Win Go<br/>30s</span>
+          </button>
+          <button class="mode-tab" data-sec="60" onclick="switchGameMode(60, this)">
+            <span class="mode-clock">⏱</span>
+            <span>Win Go<br/>1Min</span>
+          </button>
+          <button class="mode-tab" data-sec="180" onclick="switchGameMode(180, this)">
+            <span class="mode-clock">⏱</span>
+            <span>Win Go<br/>3Min</span>
+          </button>
+          <button class="mode-tab" data-sec="300" onclick="switchGameMode(300, this)">
+            <span class="mode-clock">⏱</span>
+            <span>Win Go<br/>5Min</span>
+          </button>
+        </div>
+
+        <!-- Period & Countdown Card -->
+        <div class="period-card">
+          <div class="period-left">
+            <button class="how-to-play-btn" onclick="showToast('Pick Green, Red, Violet, Big/Small, or a Number 0-9 before the timer locks!')">📖 How to play</button>
+            <div class="period-game-label" id="period-game-label">Win Go 30s</div>
+            <div class="recent-balls-strip" id="recent-balls-strip">
+              <!-- Recent 5 balls -->
+            </div>
+          </div>
+          <div class="period-right">
+            <div class="time-rem-label">Time remaining</div>
+            <div class="countdown-digits" id="countdown-digits">
+              <span>0</span><span>0</span>:<span>3</span><span>0</span>
+            </div>
+            <div class="period-id-text" id="period-id-text">2026120810001</div>
+          </div>
+        </div>
+
+        <!-- Betting Board -->
+        <div class="betting-board" id="betting-board">
+          <div class="lock-overlay" id="lock-overlay">
+            <div class="lock-countdown" id="lock-countdown">5</div>
+          </div>
+
+          <!-- Color Buttons -->
+          <div class="color-bet-row">
+            <button class="color-btn green" onclick="openBetSheet('Color', 'Green', '#16A34A')">Green</button>
+            <button class="color-btn violet" onclick="openBetSheet('Color', 'Violet', '#9333EA')">Violet</button>
+            <button class="color-btn red" onclick="openBetSheet('Color', 'Red', '#DC2626')">Red</button>
+          </div>
+
+          <!-- Number Balls 0-9 -->
+          <div class="number-balls-grid" id="number-balls-grid">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Multiplier Row -->
+          <div class="multiplier-row">
+            <button class="rand-btn" onclick="randomPick()">Random</button>
+            <button class="mult-pill active" onclick="setMultiplier(1, this)">X1</button>
+            <button class="mult-pill" onclick="setMultiplier(5, this)">X5</button>
+            <button class="mult-pill" onclick="setMultiplier(10, this)">X10</button>
+            <button class="mult-pill" onclick="setMultiplier(20, this)">X20</button>
+            <button class="mult-pill" onclick="setMultiplier(50, this)">X50</button>
+            <button class="mult-pill" onclick="setMultiplier(100, this)">X100</button>
+          </div>
+
+          <!-- Big / Small -->
+          <div class="big-small-row">
+            <button class="bs-btn big" onclick="openBetSheet('Size', 'Big', '#F59E0B')">Big</button>
+            <button class="bs-btn small" onclick="openBetSheet('Size', 'Small', '#3B82F6')">Small</button>
+          </div>
+        </div>
+
+        <!-- History Tabs -->
+        <div class="history-tabs">
+          <button class="hist-tab active" onclick="switchHistoryTab('game', this)">Game history</button>
+          <button class="hist-tab" onclick="switchHistoryTab('my', this)">My history</button>
+        </div>
+
+        <div id="game-history-table" class="history-table-wrap">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== ACTIVITY VIEW ==================== -->
+      <section id="view-activity" class="page-view">
+        <!-- Coral Header -->
+        <div class="act-hero-wrap">
+          <div class="act-top-bar">
+            <span></span>
+            <div class="act-brand">👑 RAJALUCK</div>
+            <button class="act-cs-btn" onclick="showToast('24/7 Customer Service: @RajaLuckSupport')">👩🏻‍💻</button>
+          </div>
+          <div class="act-events-intro">
+            <div>Game Events:</div>
+            <div>★Do not forget to check the events page regularly</div>
+            <div>★We frequently launch reward events for all users.</div>
+          </div>
+        </div>
+
+        <!-- 3-Column Quick Activity Cards -->
+        <div class="act-top-3grid">
+          <div class="act-3card" onclick="navigateTo('promote')">
+            <div class="act-3img a3-blue">📱💰</div>
+            <div class="act-3lbl">Invitation Bonus</div>
+          </div>
+          <div class="act-3card" onclick="navigateTo('money')">
+            <div class="act-3img a3-pink">🌟🪽</div>
+            <div class="act-3lbl">Daily mystery rewards</div>
+          </div>
+          <div class="act-3card" onclick="openWalletModal('deposit')">
+            <div class="act-3img a3-peach">🪙🎉</div>
+            <div class="act-3lbl">First Deposit Bonus</div>
+          </div>
+        </div>
+
+        <!-- Horizontal Event List Cards -->
+        <div class="act-event-list">
+          <div class="act-event-card" onclick="openGame('wingo')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#fb7185,#e11d48)">💰</div>
+            <div class="ae-body">
+              <div class="ae-title">Daily/Weekly activity</div>
+              <div class="ae-desc">Daily/Weekly events, WinGo daily/weekly game bonuses, VIP daily/weekly deposit bonuses...</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="navigateTo('promote')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#e0f2fe,#bae6fd);color:#1e3a8a">👥</div>
+            <div class="ae-body">
+              <div class="ae-title">Team levels 1 to 3 WinGo turnover salary</div>
+              <div class="ae-desc">Downline 3 levels, the turnover in WinGo games all count towards your team's turnover.</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="showToast('Opening Telegram Channel @RajaLuckOfficial')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#fed7aa,#fb923c)">🎁</div>
+            <div class="ae-body">
+              <div class="ae-title">🔥Free Bonus Event🔥</div>
+              <div class="ae-desc">Follow the Telegram channel at 8pm every night to participate and get free rewards</div>
+              <button class="ae-tg-btn">✈️ Telegram Channel</button>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="navigateTo('promote')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#fef08a,#f59e0b)">👸🏻</div>
+            <div class="ae-body">
+              <div class="ae-title">REFERRALS BONUSES</div>
+              <div class="ae-desc">Refer new members to make first deposit and get referral bonus up to ₹13888.</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="navigateTo('money')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#1d4ed8,#1e3a8a)">🎀</div>
+            <div class="ae-body">
+              <div class="ae-title">🔥Free Bonus🔥</div>
+              <div class="ae-desc">😍Everyone is eligible to participate. Each bonus round has a limited amount of funds available on a first-come, first-served basis.</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="navigateTo('promote')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#fde047,#eab308)">💵</div>
+            <div class="ae-body">
+              <div class="ae-title">Daily Salary</div>
+              <div class="ae-desc">Contact your agent to inquire. Your daily salary is determined based on the active user count.</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="openGame('wingo')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#dcfce7,#86efac)">🎱</div>
+            <div class="ae-body">
+              <div class="ae-title">WinGo Streak Bonus</div>
+              <div class="ae-desc">Earn bonuses through winning streaks, the more you win and the more consecutive wins you have, the bigger your bonus will be.</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="openGame('wingo')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#3b0764,#6b21a8)">🎰</div>
+            <div class="ae-body">
+              <div class="ae-title">WinGo Daily Betting Bonus</div>
+              <div class="ae-desc">Deposit every day and participate in WinGo game activities to win super bonuses.</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="claimDailyBonus()">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#fdba74,#ea580c)">📅</div>
+            <div class="ae-body">
+              <div class="ae-title">Daily check-in</div>
+              <div class="ae-desc">The more consecutive days you enter, the greater the reward.</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="claimDailyBonus()">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#dbeafe,#60a5fa)">🎀</div>
+            <div class="ae-body">
+              <div class="ae-title">Gift redemption</div>
+              <div class="ae-desc">You can redeem the gift reward by entering the redemption code</div>
+            </div>
+          </div>
+
+          <div class="act-event-card" onclick="showToast('Upload RajaLuck YouTube videos to earn views bonus!')">
+            <div class="ae-thumb" style="background:linear-gradient(135deg,#ede9fe,#c4b5fd)">▶️</div>
+            <div class="ae-body">
+              <div class="ae-title">YouTube Creative</div>
+              <div class="ae-desc">Create creative videos about the game Rajaluck on YouTube to earn bonuses through views.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full-Width Activity Banners -->
+        <div class="act-banners-stack">
+          <div class="act-banner-card" onclick="navigateTo('promote')">
+            <div class="abc-visual abc-gold">
+              <div class="abc-pill">REFERRAL BONUS</div>
+              <div class="abc-big">UP TO ₹13,888</div>
+            </div>
+            <div class="abc-caption">Refer new members to make first deposit and get referral bonus up to ₹13888.</div>
+          </div>
+
+          <div class="act-banner-card" onclick="openWalletModal('deposit')">
+            <div class="abc-visual abc-crimson">
+              <div class="abc-small-tag">DEPOSIT BONUS</div>
+              <div class="abc-sub-t">EARN BONUSES THROUGH DEPOSITS</div>
+              <div class="abc-gold-num">₹9,999</div>
+            </div>
+            <div class="abc-caption">Deposit bonus</div>
+          </div>
+
+          <div class="act-banner-card" onclick="navigateTo('money')">
+            <div class="abc-visual abc-crimson">
+              <div class="abc-small-tag">DAILY MYSTERY BONUS</div>
+              <div class="abc-sub-t">INVITE FRIENDS TO JOIN THE GAME</div>
+              <div class="abc-gold-num">₹8,000,000</div>
+            </div>
+            <div class="abc-caption">Daily Mystery Bonus</div>
+          </div>
+
+          <div class="act-banner-card" onclick="openGame('wingo')">
+            <div class="abc-visual abc-crimson">
+              <div class="abc-small-tag">WINGO WINNING STREAK BONUS</div>
+              <div class="abc-gold-num">₹21,888</div>
+            </div>
+            <div class="abc-caption">WinGo Consecutive Victory Bonus</div>
+          </div>
+
+          <div class="act-banner-card" onclick="claimDailyBonus()">
+            <div class="abc-visual abc-indigo">
+              <div class="abc-sub-t">RAJALUCK members can get rewards for daily check-in</div>
+              <div class="abc-gold-num" style="font-size:20px">💰 Daily Check-In</div>
+            </div>
+            <div class="abc-caption">💰Recharge and get daily check-in bonus💰</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== GET MONEY (WHEEL) VIEW ==================== -->
+      <section id="view-money" class="page-view money-dark-bg">
+        <!-- Top Bar -->
+        <div class="gm-top-bar">
+          <div class="gm-left-btns">
+            <button class="gm-circle-btn" onclick="navigateTo('home')">←</button>
+            <button class="gm-circle-btn" onclick="openModal('tx-modal')">📜</button>
+          </div>
+          <div class="gm-ticker-pill" id="gm-ticker-pill">Player 91****223 Won</div>
+          <div class="gm-left-btns">
+            <button class="gm-circle-btn" onclick="showToast('Spin the wheel to collect cash! Reach ₹500 to claim.')">?</button>
+            <button class="gm-circle-btn" onclick="openModal('mail-modal')">≡</button>
+          </div>
+        </div>
+
+        <!-- Claimable Pool Card -->
+        <div class="gm-pool-card">
+          <div class="gm-pool-amt">
+            <span class="gm-coin">₹</span>
+            <span id="gm-pool-val">477.20</span>
+          </div>
+          <button class="gm-claim-btn" onclick="claimSpinPool()">Claim</button>
+        </div>
+
+        <!-- Golden Rim Wheel -->
+        <div class="gm-wheel-wrap">
+          <div class="gm-pointer">▼</div>
+          <div class="gm-wheel-outer">
+            <div class="gm-wheel-disc" id="lucky-wheel">
+              <span class="gw-seg s1">600</span>
+              <span class="gw-seg s2">0-8</span>
+              <span class="gw-seg s3">5</span>
+              <span class="gw-seg s4">8</span>
+              <span class="gw-seg s5">10</span>
+              <span class="gw-seg s6">300</span>
+            </div>
+            <button class="gm-wheel-center" id="spin-now-btn" onclick="spinWheel()">
+              <strong id="gm-spins-left">1</strong>
+              <span>FREE SPIN</span>
+            </button>
+          </div>
+          <div class="gm-timer-text">Event ends in :<br/><strong id="gm-event-timer">59:03:20</strong></div>
+        </div>
+
+        <!-- Invite CTA -->
+        <button class="gm-invite-btn" onclick="navigateTo('promote')">Invite Friends to Earn Together</button>
+        <div class="gm-invite-sub" onclick="navigateTo('promote')">For each friend you invite to earn extra spins</div>
+
+        <!-- Spin History -->
+        <div class="gm-hist-head">📋 Spin History</div>
+        <div class="gm-hist-box">
+          <div class="gm-hist-th">
+            <span>Time</span>
+            <span>Amount</span>
+          </div>
+          <div id="gm-spin-history">
+            <div class="gm-hist-row">
+              <span>2026-12-08 10:40:08</span>
+              <strong>477.20</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PROMOTE VIEW ==================== -->
+      <section id="view-promote" class="page-view">
+        <!-- Dark Purple Promotion Hero -->
+        <div class="promo-hero-wrap">
+          <div class="promo-top-bar">
+            <span></span>
+            <h2>Promotion</h2>
+            <button class="promo-bag-btn" onclick="openModal('tx-modal')">💰</button>
+          </div>
+          <div class="promo-sub-text">Raise the level to increase commission income</div>
+          <div class="promo-team-pill">👤 Number of teams/Total commission</div>
+
+          <div class="promo-two-stats">
+            <div class="pts-box">
+              <div class="pts-val gold">0.00 <span class="pts-view-tag" onclick="openModal('tx-modal')">View</span></div>
+              <div class="pts-lbl">Total commission yesterday</div>
+            </div>
+            <div class="pts-box">
+              <div class="pts-val mint" id="promo-commission">0.00</div>
+              <div class="pts-lbl">? My overall earnings</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- White Overlapping Sheet -->
+        <div class="promo-sheet">
+          <div class="promo-social-row">
+            <div class="ps-item" onclick="shareInvite('whatsapp')">
+              <div class="ps-circle ps-wa">💬</div>
+              <span>WhatsApp</span>
+            </div>
+            <div class="ps-item" onclick="shareInvite('telegram')">
+              <div class="ps-circle ps-tg">✈️</div>
+              <span>Telegram</span>
+            </div>
+            <div class="ps-item" onclick="copyInviteLink()">
+              <div class="ps-circle ps-save">💾</div>
+              <span>Save</span>
+            </div>
+            <div class="ps-item" onclick="copyInviteLink()">
+              <div class="ps-circle ps-link">🔗</div>
+              <span>Copy Link</span>
+            </div>
+          </div>
+
+          <button class="share-friend-btn" onclick="copyInviteLink()">
+            <span class="sf-left">🔗 Share with a friend</span>
+            <span>›</span>
+          </button>
+
+          <div class="copy-code-bar" onclick="copyInviteLink()">
+            <div class="ccb-left">
+              <span class="ccb-gift">🎁</span>
+              <div>
+                <div class="ccb-lbl">COPY INVITATION CODE</div>
+                <div class="ccb-code" id="my-invite-code">UqwgU38388</div>
+              </div>
+            </div>
+            <span class="ccb-copy">❐</span>
+          </div>
+
+          <div class="promo-bonus-strip" onclick="navigateTo('activity')">
+            <div class="pbs-left">
+              <span class="pbs-ico">🎁</span>
+              <div>
+                <div class="pbs-title">invitation bonus</div>
+                <div class="pbs-sub">Invite Friends, Earn Rewards</div>
+              </div>
+            </div>
+            <span class="ml-arrow">›</span>
+          </div>
+          <div class="pbs-dots"><span class="active"></span><span></span><span></span><span></span></div>
+
+          <div class="promo-4-tiles">
+            <div class="p4-tile" onclick="showToast('Team Report: 0 active members today')">
+              <div class="p4-ico">📑</div>
+              <span>team report</span>
+            </div>
+            <div class="p4-tile" onclick="showToast('New Subordinates: 0 joined today')">
+              <div class="p4-ico">👥</div>
+              <span>New subordinates</span>
+            </div>
+            <div class="p4-tile" onclick="openModal('tx-modal')">
+              <div class="p4-ico">💵</div>
+              <span>commission detail</span>
+            </div>
+            <div class="p4-tile" onclick="openModal('mail-modal')">
+              <div class="p4-ico">📜</div>
+              <span>invitation rules</span>
+            </div>
+          </div>
+
+          <div class="promo-data-card">
+            <div class="pdc-header">📊 Promotion Data</div>
+            <div class="pdc-grid">
+              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">Total commission for the week</div></div>
+              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">total commission</div></div>
+              <div class="pdc-cell"><div class="pdc-val" id="promo-invites">0</div><div class="pdc-lbl">Direct Subordinate</div></div>
+              <div class="pdc-cell"><div class="pdc-val">0</div><div class="pdc-lbl">Total Subordinates</div></div>
+              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">Level 1 Depositors</div></div>
+              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">Team Depositors</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MY PROFILE VIEW ==================== -->
+      <section id="view-my" class="page-view">
+        <!-- Coral Gradient Hero + Glass Balance Card -->
+        <div class="my-hero-wrap">
+          <div class="my-avatar-ring" onclick="openModal('auth-modal')">
+            <div class="my-avatar-img">👩🏻‍💼</div>
+            <span class="vip-badge">VIP0</span>
+          </div>
+          <div class="my-username" id="profile-name" onclick="openModal('auth-modal')">MEMBERNNGG0I5I</div>
+          <div class="my-uid-pill" onclick="copyUID()">
+            <span>UID | <span id="profile-uid">8017251</span></span>
+            <span class="copy-mini">❐</span>
+          </div>
+          <div class="my-last-login" id="last-login-time">Last Login Time: 2026-12-08 12:26:56</div>
+
+          <!-- Balance Glass + 4-Icon White Dock -->
+          <div class="my-balance-box">
+            <div class="my-bal-top">
+              <div class="my-bal-lbl"><span class="dot-w"></span> balance</div>
+              <button class="my-refresh-btn" onclick="refreshBalance()">↻</button>
+            </div>
+            <div class="my-bal-mid">
+              <div class="my-bal-amt" id="profile-wallet-amt">₹1,000.00</div>
+              <button class="my-wallet-pill" onclick="openModal('tx-modal')">wallet &gt;</button>
+            </div>
+            <div class="my-quick-dock">
+              <div class="dock-item" onclick="openWalletModal('deposit')">
+                <div class="dock-icon di-orange">💳</div>
+                <span>Deposit</span>
+              </div>
+              <div class="dock-item" onclick="openWalletModal('withdraw')">
+                <div class="dock-icon di-blue">🏧</div>
+                <span>Withdraw</span>
+              </div>
+              <div class="dock-item" onclick="showToast('Join Official Telegram @RajaLuckOfficial for daily bonus codes!')">
+                <span class="bonus-tag">🪙 BONUS</span>
+                <div class="dock-icon di-sky">✈️</div>
+                <span>Telegram</span>
+              </div>
+              <div class="dock-item" onclick="navigateTo('activity')">
+                <div class="dock-icon di-green">V</div>
+                <span>VIP</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safe Banner Card -->
+        <div class="safe-banner" onclick="showToast('Safe Vault: 0.1% daily interest + VIP extra income!')">
+          <div class="safe-icon-box">🟨</div>
+          <div class="safe-info">
+            <div class="safe-head">
+              <strong>Safe</strong>
+              <span class="safe-pill">0.00 &gt;</span>
+            </div>
+            <div class="safe-desc">Daily interest rate 0.1% + VIP extra income safe, calculated every 1 minute</div>
+          </div>
+        </div>
+
+        <!-- 2x2 History Grid -->
+        <div class="my-history-grid">
+          <div class="mh-card" onclick="openGame('wingo');switchHistoryTab('my')">
+            <div class="mh-icon mhi-blue">📝</div>
+            <div>
+              <div class="mh-title">place a bet</div>
+              <div class="mh-sub">my betting history</div>
+            </div>
+          </div>
+          <div class="mh-card" onclick="openModal('tx-modal')">
+            <div class="mh-icon mhi-green">📊</div>
+            <div>
+              <div class="mh-title">trade</div>
+              <div class="mh-sub">my transaction history</div>
+            </div>
+          </div>
+          <div class="mh-card" onclick="openModal('tx-modal')">
+            <div class="mh-icon mhi-red">📥</div>
+            <div>
+              <div class="mh-title">Deposit</div>
+              <div class="mh-sub">my Deposit history</div>
+            </div>
+          </div>
+          <div class="mh-card" onclick="openModal('tx-modal')">
+            <div class="mh-icon mhi-orange">📤</div>
+            <div>
+              <div class="mh-title">Withdraw</div>
+              <div class="mh-sub">my withdrawal history</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menu List Card -->
+        <div class="my-list-card">
+          <div class="ml-row" onclick="openModal('mail-modal')">
+            <div class="ml-left"><span class="ml-ico">🔔</span><span>notice</span></div>
+            <span class="ml-arrow">›</span>
+          </div>
+          <div class="ml-row" onclick="claimDailyBonus()">
+            <div class="ml-left"><span class="ml-ico">🎁</span><span>gift exchange</span></div>
+            <span class="ml-arrow">›</span>
+          </div>
+          <div class="ml-row" onclick="openGame('wingo')">
+            <div class="ml-left"><span class="ml-ico">📈</span><span>game stats</span></div>
+            <span class="ml-arrow">›</span>
+          </div>
+          <div class="ml-row" onclick="showToast('Language: English (EN)')">
+            <div class="ml-left"><span class="ml-ico">🌐</span><span>language change</span></div>
+            <span class="ml-arrow">EN ›</span>
+          </div>
+        </div>
+
+        <!-- Service Center Card -->
+        <div class="service-center-card">
+          <div class="sc-title">Service center</div>
+          <div class="sc-grid">
+            <div class="sc-item" onclick="openModal('auth-modal')">
+              <div class="sc-ico">⚙️</div><span>settings</span>
+            </div>
+            <div class="sc-item" onclick="showToast('Feedback submitted! Thank you.')">
+              <div class="sc-ico">📋</div><span>Feedback</span>
+            </div>
+            <div class="sc-item" onclick="openModal('mail-modal')">
+              <div class="sc-ico">📢</div><span>Announcement</span>
+            </div>
+            <div class="sc-item" onclick="showToast('24/7 Customer Service: @RajaLuckSupport')">
+              <div class="sc-ico">🎧</div><span>Customer Service</span>
+            </div>
+            <div class="sc-item" onclick="showToast('Pick Green/Red/Violet or 0-9 before timer ends!')">
+              <div class="sc-ico">📖</div><span>Beginner Tutorial</span>
+            </div>
+            <div class="sc-item" onclick="showToast('RajaLuck v2.0 • Official Platform')">
+              <div class="sc-ico">ℹ️</div><span>about</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Log Out Pill Button -->
+        <button class="my-logout-btn" onclick="handleLogout()">
+          <span>⏻</span> log out
+        </button>
+      </section>
+    </main>
+
+    <!-- FLOATING YELLOW CAPSULE (matching screenshot) -->
+    <div class="floating-capsule" id="floating-capsule">
+      <button class="capsule-main" onclick="showToast('RAJALUCK App APK ready! Add to Home Screen.')" title="Download RAJALUCK App">
+        <span class="capsule-label">RAJALUCK Download APP</span>
+      </button>
+      <button class="capsule-close" onclick="document.getElementById('floating-capsule').style.display='none'">✕</button>
+    </div>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav" id="bottom-nav">
+      <button class="nav-item active" data-tab="home" onclick="navigateTo('home')">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3L2 12h3v8h5v-5h4v5h5v-8h3L12 3z"/>
+        </svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-tab="activity" onclick="navigateTo('activity')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="8" width="18" height="13" rx="2"/>
+          <path d="M12 8v13M3 12h18M8 8a2.5 2.5 0 010-5c2 0 4 5 4 5s2-5 4-5a2.5 2.5 0 010 5"/>
+        </svg>
+        <span>activity</span>
+      </button>
+      <button class="nav-item center-money" data-tab="money" onclick="navigateTo('money')">
+        <div class="money-fab">
+          <span>🎡</span>
+        </div>
+        <span>Get Money</span>
+      </button>
+      <button class="nav-item" data-tab="promote" onclick="navigateTo('promote')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M9 5H15l-1 3h-4L9 5z"/>
+          <path d="M7 9h10c2 0 4 3 4 7a5 5 0 01-5 5H8a5 5 0 01-5-5c0-4 2-7 4-7z"/>
+          <text x="10" y="17" font-size="7" fill="currentColor" stroke="none" font-weight="bold">₹</text>
+        </svg>
+        <span>promote</span>
+      </button>
+      <button class="nav-item" data-tab="my" onclick="navigateTo('my')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>
+        </svg>
+        <span>my</span>
+      </button>
+    </nav>
+
+    <!-- ==================== BET SLIP BOTTOM SHEET ==================== -->
+    <div class="sheet-backdrop" id="bet-sheet-backdrop" onclick="closeBetSheet()">
+      <div class="bet-sheet" onclick="event.stopPropagation()">
+        <div class="bet-sheet-header" id="bet-sheet-header">
+          <div class="bs-title" id="bs-title">Win Go 30s</div>
+          <div class="bs-selection" id="bs-selection">Select: Green</div>
+        </div>
+        <div class="bet-sheet-body">
+          <div class="bs-row">
+            <span>Balance</span>
+            <div class="chip-group">
+              <button class="amt-chip active" onclick="setBaseAmount(1, this)">₹1</button>
+              <button class="amt-chip" onclick="setBaseAmount(10, this)">₹10</button>
+              <button class="amt-chip" onclick="setBaseAmount(100, this)">₹100</button>
+              <button class="amt-chip" onclick="setBaseAmount(1000, this)">₹1000</button>
+            </div>
+          </div>
+          <div class="bs-row">
+            <span>Quantity</span>
+            <div class="qty-control">
+              <button onclick="changeQty(-1)">−</button>
+              <span id="bs-qty">1</span>
+              <button onclick="changeQty(1)">+</button>
+            </div>
+          </div>
+          <div class="bs-actions">
+            <button class="bs-cancel" onclick="closeBetSheet()">Cancel</button>
+            <button class="bs-confirm" id="bs-confirm-btn" onclick="confirmBet()">Total amount ₹1.00</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+    <!-- Auth Modal -->
+    <div class="modal-backdrop" id="auth-modal" onclick="closeModal('auth-modal')">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <h3>RajaLuck Account</h3>
+          <button onclick="closeModal('auth-modal')">✕</button>
+        </div>
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="switchAuthMode('login', this)">Login</button>
+          <button class="auth-tab" onclick="switchAuthMode('register', this)">Register</button>
+        </div>
+        <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+          <label>Email</label>
+          <input type="email" id="auth-email" placeholder="you@example.com" required />
+          <label>Password</label>
+          <input type="password" id="auth-password" placeholder="Min 6 characters" minlength="6" required />
+          <div id="auth-invite-wrap" style="display:none">
+            <label>Invite Code (Optional)</label>
+            <input type="text" id="auth-invite" placeholder="RAJA7788" />
+          </div>
+          <button type="submit" class="modal-primary-btn" id="auth-submit-btn">Login</button>
+        </form>
+        <p class="auth-hint" id="supabase-status-hint"></p>
+      </div>
+    </div>
+
+    <!-- Wallet Deposit / Withdraw Modal -->
+    <div class="modal-backdrop" id="wallet-modal" onclick="closeModal('wallet-modal')">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <h3 id="wallet-modal-title">Deposit</h3>
+          <button onclick="closeModal('wallet-modal')">✕</button>
+        </div>
+        <div class="quick-amounts">
+          <button onclick="document.getElementById('wallet-amount-input').value=100">₹100</button>
+          <button onclick="document.getElementById('wallet-amount-input').value=500">₹500</button>
+          <button onclick="document.getElementById('wallet-amount-input').value=1000">₹1,000</button>
+          <button onclick="document.getElementById('wallet-amount-input').value=5000">₹5,000</button>
+        </div>
+        <form onsubmit="handleWalletSubmit(event)">
+          <label>Amount (₹)</label>
+          <input type="number" id="wallet-amount-input" min="100" max="100000" value="500" required />
+          <button type="submit" class="modal-primary-btn" id="wallet-submit-btn">Confirm Deposit</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Mail / Notifications Modal -->
+    <div class="modal-backdrop" id="mail-modal" onclick="closeModal('mail-modal')">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <h3>System Announcements</h3>
+          <button onclick="closeModal('mail-modal')">✕</button>
+        </div>
+        <div class="mail-list">
+          <div class="mail-item">
+            <div class="mail-title">🔥 Win Go Winning Streak Bonus</div>
+            <div class="mail-body">Win 5 or more consecutive rounds in Win Go to unlock up to ₹21,888 extra bonus!</div>
+          </div>
+          <div class="mail-item">
+            <div class="mail-title">⚡ Instant UPI Deposit &amp; Withdraw</div>
+            <div class="mail-body">24/7 automatic settlements with zero processing fees.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search Modal -->
+    <div class="modal-backdrop" id="search-modal" onclick="closeModal('search-modal')">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <h3>Search Games</h3>
+          <button onclick="closeModal('search-modal')">✕</button>
+        </div>
+        <input type="text" id="search-input" placeholder="Search Win Go, K3, 5D, Aviator..." oninput="filterGames(this.value)" />
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+
+    <!-- Dragon Assistant Modal -->
+    <div class="modal-backdrop" id="dragon-modal" onclick="closeModal('dragon-modal')">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <h3>🐉 Win Go Dragon Assistant</h3>
+          <button onclick="closeModal('dragon-modal')">✕</button>
+        </div>
+        <p style="font-size:13px;color:#475569;margin-bottom:12px;">Live streak tracker: games showing 4+ consecutive draws with the same outcome.</p>
+        <div class="dragon-rows">
+          <div class="dragon-row">
+            <div><strong>Win Go 30s</strong><br/><small>Big Streak × 5</small></div>
+            <button class="dragon-play-btn" onclick="closeModal('dragon-modal');openGame('wingo')">Bet Now</button>
+          </div>
+          <div class="dragon-row">
+            <div><strong>Win Go 1Min</strong><br/><small>Red Streak × 4</small></div>
+            <button class="dragon-play-btn" onclick="closeModal('dragon-modal');openGame('wingo')">Bet Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Transaction History Modal -->
+    <div class="modal-backdrop" id="tx-modal" onclick="closeModal('tx-modal')">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <h3>Transaction History</h3>
+          <button onclick="closeModal('tx-modal')">✕</button>
+        </div>
+        <div id="tx-list" class="mail-list"></div>
+      </div>
+    </div>
+
+    <!-- Daily Reward Popup (matches screenshot) -->
+    <div class="modal-backdrop blur-bg" id="daily-reward-modal" onclick="closeModal('daily-reward-modal')">
+      <div class="dr-wrapper" onclick="event.stopPropagation()">
+        <div class="dr-top-crest">🤠💰</div>
+        <div class="dr-card">
+          <div class="dr-header-band">Daily Reward</div>
+          <div class="dr-body">
+            <div class="dr-pill-tag">Log in daily to claim rewards!</div>
+            <div class="dr-sub-line">Recharge ₹500.00 daily to get up to <strong>50x rewards</strong> <span>?</span></div>
+
+            <div class="dr-days-grid" id="dr-days-grid">
+              <!-- Populated by JS (Days 1-15) -->
+            </div>
+
+            <div class="dr-total-row">Total check-in rewards: <span class="dr-coin">₹</span> <strong id="dr-total-val">35.91</strong></div>
+            <button class="dr-checkin-btn" onclick="claimDailyRewardPopup()">Check In Now</button>
+
+            <div class="dr-streak-title">Check-in Streak Rewards</div>
+            <div class="dr-streak-bar-wrap">
+              <span class="dr-streak-badge" id="dr-streak-badge">0/21</span>
+              <div class="dr-streak-line"><div class="dr-streak-fill" id="dr-streak-fill"></div></div>
+              <div class="dr-milestones">
+                <div class="dr-ms"><span>₹0.77</span><small>8</small></div>
+                <div class="dr-ms"><span>₹2.77</span><small>14</small></div>
+                <div class="dr-ms"><span>₹7.77</span><small>21</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="dr-footer">Remaining makeup check-ins: <strong>0</strong> 🪙</div>
+        </div>
+        <button class="dr-close-x" onclick="closeModal('daily-reward-modal')">✕</button>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- DESKTOP FLOATING RIGHT-SIDE QUICK DOCK (matches screenshot) -->
+  <div class="desktop-side-dock open" id="desktop-side-dock">
+    <div class="dsd-items">
+      <div class="dsd-row" onclick="openModal('search-modal')">
+        <span class="dsd-label">Favorites</span>
+        <span class="dsd-circle dc-red">♥</span>
+      </div>
+      <div class="dsd-row" onclick="copyInviteLink()">
+        <span class="dsd-label">Share</span>
+        <span class="dsd-circle dc-purple">🔗</span>
+      </div>
+      <div class="dsd-row" onclick="showToast('24/7 Live Customer Support: @RajaLuckSupport')">
+        <span class="dsd-label">Support</span>
+        <span class="dsd-circle dc-coral">🤖</span>
+      </div>
+      <div class="dsd-row" onclick="showToast('Join Official Telegram @RajaLuckOfficial')">
+        <span class="dsd-label">Telegram</span>
+        <span class="dsd-circle dc-sky">✈️</span>
+      </div>
+      <div class="dsd-row" onclick="openModal('daily-reward-modal')">
+        <span class="dsd-label">Check In</span>
+        <span class="dsd-circle dc-gold">🎁</span>
+      </div>
+    </div>
+    <button class="dsd-toggle-btn" id="dsd-toggle-btn" onclick="toggleDesktopDock()">✕</button>
+  </div>
+
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RajaLuck Admin Panel — /adminpannel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- ==================== ADMIN LOGIN SCREEN ==================== -->
+  <div id="admin-login-view" class="admin-login-wrap active">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-crown">👑</span>
+        <div>
+          <h1>RAJALUCK</h1>
+          <p>Official Admin Control Panel</p>
+        </div>
+      </div>
+
+      <div id="mode-banner" class="mode-banner">Checking mode...</div>
+
+      <form id="admin-login-form" onsubmit="handleAdminLogin(event)">
+        <div class="field-group">
+          <label for="admin-email">Admin Email</label>
+          <input type="email" id="admin-email" value="shivam@gmail.com" placeholder="shivam@gmail.com" required />
+        </div>
+        <div class="field-group">
+          <label for="admin-password">Password</label>
+          <input type="password" id="admin-password" placeholder="Enter admin password" required />
+        </div>
+        <button type="submit" class="btn-primary full" id="admin-login-btn">Sign In to Admin Panel</button>
+      </form>
+
+      <div class="login-footer-links">
+        <a href="/">← Back to Website</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD ==================== -->
+  <div id="admin-dashboard-view" class="admin-dash-wrap">
+    <!-- Top Header -->
+    <header class="dash-header">
+      <div class="dh-left">
+        <span class="dh-crown">👑</span>
+        <div>
+          <div class="dh-title">RAJALUCK Admin Panel</div>
+          <div class="dh-sub">Logged in as <strong id="admin-email-label">shivam@gmail.com</strong></div>
+        </div>
+      </div>
+      <div class="dh-right">
+        <span class="mode-pill" id="dash-mode-pill">Demo Mode</span>
+        <button class="btn-ghost" onclick="loadAdminData()">↻ Refresh</button>
+        <a class="btn-ghost" href="/">🌐 Open Website</a>
+        <button class="btn-danger" onclick="handleAdminLogout()">Logout</button>
+      </div>
+    </header>
+
+    <main class="dash-main">
+      <!-- 4 KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Users</div>
+          <div class="kpi-val" id="kpi-users">0</div>
+        </div>
+        <div class="kpi-card highlight">
+          <div class="kpi-label">Total Balance (₹)</div>
+          <div class="kpi-val" id="kpi-balance">₹0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Bets</div>
+          <div class="kpi-val" id="kpi-bets">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Transactions</div>
+          <div class="kpi-val" id="kpi-txs">0</div>
+        </div>
+      </section>
+
+      <!-- Tab Switcher -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="users" onclick="switchAdminTab('users', this)">👥 All Users</button>
+        <button class="tab-btn" data-tab="bets" onclick="switchAdminTab('bets', this)">🎲 All Bets</button>
+        <button class="tab-btn" data-tab="txs" onclick="switchAdminTab('txs', this)">💳 Transactions</button>
+      </div>
+
+      <!-- USERS TAB -->
+      <section id="tab-users" class="tab-panel active">
+        <div class="panel-toolbar">
+          <input type="text" id="user-search-input" class="search-input" placeholder="Search by UID, Email / Phone, or Invite Code..." oninput="renderUsersTable()" />
+          <button class="btn-primary" id="add-demo-user-btn" onclick="openAddUserModal()">+ Add Demo User</button>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>UID</th>
+                  <th>Email / Phone</th>
+                  <th>Invite Code</th>
+                  <th>Balance (₹)</th>
+                  <th>Manual Set / Add / Deduct</th>
+                  <th>Status</th>
+                  <th>History</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALL BETS TAB -->
+      <section id="tab-bets" class="tab-panel">
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>User</th>
+                  <th>Game</th>
+                  <th>Selection</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Payout</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="bets-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTIONS TAB -->
+      <section id="tab-txs" class="tab-panel">
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Description</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="txs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== USER DETAIL MODAL ==================== -->
+  <div id="user-detail-modal" class="modal-backdrop" onclick="closeAdminModal('user-detail-modal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3>👤 User Details &amp; History</h3>
+        <button class="modal-close" onclick="closeAdminModal('user-detail-modal')">✕</button>
+      </div>
+      <div id="user-detail-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD DEMO USER MODAL ==================== -->
+  <div id="add-user-modal" class="modal-backdrop" onclick="closeAdminModal('add-user-modal')">
+    <div class="modal-box small" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3>➕ Add Demo User</h3>
+        <button class="modal-close" onclick="closeAdminModal('add-user-modal')">✕</button>
+      </div>
+      <form onsubmit="handleAddDemoUser(event)" class="modal-body">
+        <div class="field-group">
+          <label for="new-user-email">Phone or Email</label>
+          <input type="text" id="new-user-email" placeholder="e.g. 9876500001 or user@gmail.com" required />
+        </div>
+        <div class="field-group">
+          <label for="new-user-balance">Initial Balance (₹)</label>
+          <input type="number" id="new-user-balance" step="0.01" min="0" value="1000" required />
+        </div>
+        <div class="field-group">
+          <label for="new-user-invite">Invite Code</label>
+          <input type="text" id="new-user-invite" value="RAJA7788" />
+        </div>
+        <button type="submit" class="btn-primary full">Create User</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-toast" class="admin-toast"></div>
+
+  <script src="../supabase-config.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "name": "rajaluck-app",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/adminpannel", "destination": "/adminpannel/index.html" },
+    { "source": "/adminpannel/", "destination": "/adminpannel/index.html" },
+    { "source": "/adminpannel/(.*)", "destination": "/adminpannel/$1" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
