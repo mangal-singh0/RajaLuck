@@ -22,7 +22,7 @@ create table if not exists public.bets (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users on delete cascade not null,
   period text not null,
-  game text not null,
+  game text not null,  
   bet_type text not null,
   bet_value text not null,
   amount numeric(12, 2) not null,
