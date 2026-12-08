@@ -362,7 +362,7 @@ function renderTxsTable() {
 
   tbody.innerHTML = adminState.transactions.map(t => {
     const amt = Number(t.amount || 0);
-    const isCredit = t.type === "credit" || amt >= 0;
+    const isCredit = t.type ? t.type === "credit" : amt >= 0;
     const desc = t.description || t.reason || "—";
     return `
       <tr>
