@@ -639,8 +639,8 @@ function captureInviteFromUrl() {
     const saved = localStorage.getItem("raja_pending_invite") || "";
     const eaInv = document.getElementById("ea-invite");
     const authInv = document.getElementById("auth-invite");
-    if (eaInv && saved && !eaInv.value) eaInv.value = saved;
-    if (authInv && saved && !authInv.value) authInv.value = saved;
+    if (eaInv && (inv || (saved && !eaInv.value))) eaInv.value = inv || saved;
+    if (authInv && (inv || (saved && !authInv.value))) authInv.value = inv || saved;
   } catch (_e) {}
 }
 
@@ -841,7 +841,10 @@ function renderTeamReportList() {
   if (!listEl) return;
 
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="tr-empty">No referral members found yet. Share your invitation link/code to invite friends!</div>`;
+    const authNote = window.sbClient && !state.user
+      ? "Session not active — please Logout and Login again."
+      : `Your Invite Code: <strong>${escapeHtmlSafe(state.profile.inviteCode)}</strong>. Share your link and ask new users to register with this code.`;
+    listEl.innerHTML = `<div class="tr-empty">No referral members found yet.<br/><small style="display:block;margin-top:6px;color:#9ca3af">${authNote}</small></div>`;
     return;
   }
 
