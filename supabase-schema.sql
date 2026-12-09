@@ -17,6 +17,7 @@ create table if not exists public.profiles (
 
 alter table public.profiles add column if not exists status text default 'active';
 alter table public.profiles add column if not exists invite_code text default 'RAJA7788';
+alter table public.profiles add column if not exists referred_by text;
 
 create table if not exists public.bets (
   id uuid default gen_random_uuid() primary key,
@@ -68,6 +69,8 @@ end $$;
 
 -- 3. INDEXES FOR FAST QUERIES
 create index if not exists idx_profiles_uid on public.profiles (uid);
+create index if not exists idx_profiles_invite_code on public.profiles (upper(invite_code));
+create index if not exists idx_profiles_referred_by on public.profiles (upper(referred_by));
 create index if not exists idx_bets_user_created on public.bets (user_id, created_at desc);
 create index if not exists idx_bets_period on public.bets (period);
 create index if not exists idx_txs_user_created on public.transactions (user_id, created_at desc);
@@ -169,14 +172,23 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_uid text := upper(substr(replace(new.id::text, '-', ''), 1, 8));
+  v_own_code text := 'RAJA' || upper(substr(replace(new.id::text, '-', ''), 1, 6));
+  v_ref text := nullif(upper(trim(coalesce(new.raw_user_meta_data ->> 'referred_by', new.raw_user_meta_data ->> 'invite_code', ''))), '');
 begin
-  insert into public.profiles (id, uid, email, balance, invite_code, status)
+  if v_ref = v_own_code or v_ref = v_uid then
+    v_ref := null;
+  end if;
+
+  insert into public.profiles (id, uid, email, balance, invite_code, referred_by, status)
   values (
     new.id,
-    upper(substr(replace(new.id::text, '-', ''), 1, 8)),
+    v_uid,
     coalesce(new.email, new.phone, ''),
     1000.00,
-    coalesce(nullif(trim(new.raw_user_meta_data ->> 'invite_code'), ''), 'RAJA7788'),
+    v_own_code,
+    v_ref,
     'active'
   )
   on conflict (id) do nothing;
@@ -396,17 +408,123 @@ begin
 end;
 $$;
 
+create or replace function public.get_team_report(p_date date default null)
+returns table (
+  uid text,
+  level integer,
+  deposit_amount numeric,
+  first_deposit_amount numeric,
+  bet_amount numeric,
+  commission numeric,
+  joined_date text
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with recursive me as (
+    select id, uid, invite_code
+    from public.profiles
+    where id = auth.uid()
+  ),
+  downline as (
+    select
+      p.id,
+      p.uid,
+      p.invite_code,
+      p.created_at,
+      1 as level
+    from public.profiles p
+    join me on (
+      upper(coalesce(p.referred_by, '')) = upper(coalesce(me.invite_code, ''))
+      or upper(coalesce(p.referred_by, '')) = upper(coalesce(me.uid, ''))
+    )
+    where p.id <> me.id
+      and coalesce(p.referred_by, '') <> ''
+
+    union all
+
+    select
+      p.id,
+      p.uid,
+      p.invite_code,
+      p.created_at,
+      d.level + 1 as level
+    from public.profiles p
+    join downline d on (
+      upper(coalesce(p.referred_by, '')) = upper(coalesce(d.invite_code, ''))
+      or upper(coalesce(p.referred_by, '')) = upper(coalesce(d.uid, ''))
+    )
+    where d.level < 3
+      and p.id <> d.id
+      and coalesce(p.referred_by, '') <> ''
+  ),
+  dep_stats as (
+    select
+      t.user_id,
+      coalesce(sum(case when p_date is null or (t.created_at at time zone 'Asia/Kolkata')::date = p_date then t.amount else 0 end), 0) as dep_amt,
+      min(t.created_at) as first_dep_at,
+      (array_agg(t.amount order by t.created_at asc))[1] as first_dep_amt
+    from public.transactions t
+    where t.type = 'credit'
+      and lower(coalesce(t.description, '')) like 'deposit%'
+    group by t.user_id
+  ),
+  bet_stats as (
+    select
+      b.user_id,
+      coalesce(sum(b.amount), 0) as bet_amt
+    from public.bets b
+    where p_date is null or (b.created_at at time zone 'Asia/Kolkata')::date = p_date
+    group by b.user_id
+  )
+  select
+    d.uid,
+    d.level,
+    round(coalesce(ds.dep_amt, 0), 2) as deposit_amount,
+    round(
+      case
+        when ds.first_dep_at is not null
+         and (p_date is null or (ds.first_dep_at at time zone 'Asia/Kolkata')::date = p_date)
+        then coalesce(ds.first_dep_amt, 0)
+        else 0
+      end,
+      2
+    ) as first_deposit_amount,
+    round(coalesce(bs.bet_amt, 0), 2) as bet_amount,
+    round(
+      coalesce(bs.bet_amt, 0) * case d.level when 1 then 0.005 when 2 then 0.002 else 0.001 end,
+      2
+    ) as commission,
+    to_char(d.created_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as joined_date
+  from downline d
+  left join dep_stats ds on ds.user_id = d.id
+  left join bet_stats bs on bs.user_id = d.id
+  where p_date is null
+     or (d.created_at at time zone 'Asia/Kolkata')::date = p_date
+     or coalesce(ds.dep_amt, 0) > 0
+     or coalesce(bs.bet_amt, 0) > 0
+  order by d.level asc, d.created_at desc;
+$$;
+
 grant execute on function public.place_bet(text, text, text, text, numeric) to authenticated;
 grant execute on function public.admin_adjust_balance(uuid, text, numeric) to authenticated;
+grant execute on function public.get_team_report(date) to authenticated;
 
--- 9. BACKFILL PROFILES FOR ANY PRE-EXISTING AUTH USERS
-insert into public.profiles (id, uid, email, balance, status)
+-- 9. BACKFILL PROFILES & UNIQUE INVITE CODES FOR ANY PRE-EXISTING AUTH USERS
+insert into public.profiles (id, uid, email, balance, invite_code, status)
 select
   u.id,
   upper(substr(replace(u.id::text, '-', ''), 1, 8)),
   coalesce(u.email, u.phone, ''),
   1000.00,
+  'RAJA' || upper(substr(replace(u.id::text, '-', ''), 1, 6)),
   'active'
 from auth.users u
 where not exists (select 1 from public.profiles p where p.id = u.id)
 on conflict do nothing;
+
+update public.profiles
+set invite_code = 'RAJA' || upper(substr(replace(id::text, '-', ''), 1, 6))
+where invite_code is null or invite_code = 'RAJA7788';

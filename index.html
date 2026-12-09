@@ -84,7 +84,7 @@
 
           <div class="ea-field-lbl">👥 Invitation Code</div>
           <div class="ea-input-wrap">
-            <input type="text" id="ea-invite" value="rYcSi46682" />
+            <input type="text" id="ea-invite" value="" placeholder="Enter invitation code (optional)" />
           </div>
           <div class="ea-hint gray">Optional. If you don't have an invitation code yet, you may leave this field blank.</div>
 
@@ -914,7 +914,7 @@
 
           <div class="promo-two-stats">
             <div class="pts-box">
-              <div class="pts-val gold">0.00 <span class="pts-view-tag" onclick="openModal('tx-modal')">View</span></div>
+              <div class="pts-val gold"><span id="promo-yesterday-comm">0.00</span> <span class="pts-view-tag" onclick="openTeamReport('all')">View</span></div>
               <div class="pts-lbl">Total commission yesterday</div>
             </div>
             <div class="pts-box">
@@ -950,12 +950,12 @@
             <span>›</span>
           </button>
 
-          <div class="copy-code-bar" onclick="copyInviteLink()">
+          <div class="copy-code-bar" onclick="copyInviteCode()">
             <div class="ccb-left">
               <span class="ccb-gift">🎁</span>
               <div>
                 <div class="ccb-lbl">COPY INVITATION CODE</div>
-                <div class="ccb-code" id="my-invite-code">UqwgU38388</div>
+                <div class="ccb-code" id="my-invite-code">RAJA7788</div>
               </div>
             </div>
             <span class="ccb-copy">❐</span>
@@ -974,15 +974,15 @@
           <div class="pbs-dots"><span class="active"></span><span></span><span></span><span></span></div>
 
           <div class="promo-4-tiles">
-            <div class="p4-tile" onclick="showToast('Team Report: 0 active members today')">
+            <div class="p4-tile" onclick="openTeamReport('all')">
               <div class="p4-ico">📑</div>
               <span>team report</span>
             </div>
-            <div class="p4-tile" onclick="showToast('New Subordinates: 0 joined today')">
+            <div class="p4-tile" onclick="openTeamReport('today')">
               <div class="p4-ico">👥</div>
               <span>New subordinates</span>
             </div>
-            <div class="p4-tile" onclick="openModal('tx-modal')">
+            <div class="p4-tile" onclick="openTeamReport('all')">
               <div class="p4-ico">💵</div>
               <span>commission detail</span>
             </div>
@@ -995,13 +995,82 @@
           <div class="promo-data-card">
             <div class="pdc-header">📊 Promotion Data</div>
             <div class="pdc-grid">
-              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">Total commission for the week</div></div>
-              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">total commission</div></div>
+              <div class="pdc-cell"><div class="pdc-val" id="promo-week-comm">0.00</div><div class="pdc-lbl">Total commission for the week</div></div>
+              <div class="pdc-cell"><div class="pdc-val" id="promo-total-comm">0.00</div><div class="pdc-lbl">total commission</div></div>
               <div class="pdc-cell"><div class="pdc-val" id="promo-invites">0</div><div class="pdc-lbl">Direct Subordinate</div></div>
-              <div class="pdc-cell"><div class="pdc-val">0</div><div class="pdc-lbl">Total Subordinates</div></div>
-              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">Level 1 Depositors</div></div>
-              <div class="pdc-cell"><div class="pdc-val">0.00</div><div class="pdc-lbl">Team Depositors</div></div>
+              <div class="pdc-cell"><div class="pdc-val" id="promo-total-subs">0</div><div class="pdc-lbl">Total Subordinates</div></div>
+              <div class="pdc-cell"><div class="pdc-val" id="promo-l1-deps">0</div><div class="pdc-lbl">Level 1 Depositors</div></div>
+              <div class="pdc-cell"><div class="pdc-val" id="promo-team-deps">0</div><div class="pdc-lbl">Team Depositors</div></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TEAM REPORT VIEW ==================== -->
+      <section id="view-team-report" class="page-view">
+        <div class="tr-top-bar">
+          <button class="tr-back-btn" onclick="navigateTo('promote')">‹</button>
+          <h2>team report</h2>
+          <span></span>
+        </div>
+
+        <div class="tr-body">
+          <div class="tr-search-row">
+            <input type="text" id="tr-search-input" class="tr-search-input" placeholder="Search for subordinate UIDs" oninput="renderTeamReportList()" />
+            <button class="tr-search-btn" onclick="renderTeamReportList()">🔍</button>
+          </div>
+
+          <div class="tr-filter-row">
+            <div class="tr-filter-box">
+              <span class="tr-filter-ico">☰</span>
+              <div class="tr-filter-col">
+                <span class="tr-filter-lbl">downline level</span>
+                <select id="tr-level-select" class="tr-filter-select" onchange="renderTeamReportList()">
+                  <option value="all">All</option>
+                  <option value="1">Level 1</option>
+                  <option value="2">Level 2</option>
+                  <option value="3">Level 3</option>
+                </select>
+              </div>
+            </div>
+            <div class="tr-filter-box">
+              <span class="tr-filter-ico">📅</span>
+              <div class="tr-filter-col">
+                <span class="tr-filter-lbl">Select a date <button type="button" class="tr-all-date-btn" onclick="clearTeamReportDate()">All</button></span>
+                <input type="date" id="tr-date-input" class="tr-date-input" onchange="loadTeamReport()" />
+              </div>
+            </div>
+          </div>
+
+          <div class="tr-summary-card">
+            <div class="tr-sum-cell">
+              <div class="tr-sum-val" id="tr-depositors">0</div>
+              <div class="tr-sum-lbl">Depositors</div>
+            </div>
+            <div class="tr-sum-cell">
+              <div class="tr-sum-val" id="tr-deposit-amt">0</div>
+              <div class="tr-sum-lbl">Deposit Amount</div>
+            </div>
+            <div class="tr-sum-cell">
+              <div class="tr-sum-val" id="tr-bettors">0</div>
+              <div class="tr-sum-lbl">Bettors</div>
+            </div>
+            <div class="tr-sum-cell">
+              <div class="tr-sum-val" id="tr-bet-amt">0</div>
+              <div class="tr-sum-lbl">Bet Amount</div>
+            </div>
+            <div class="tr-sum-cell">
+              <div class="tr-sum-val" id="tr-first-depositors">0</div>
+              <div class="tr-sum-lbl">First Depositors</div>
+            </div>
+            <div class="tr-sum-cell">
+              <div class="tr-sum-val" id="tr-first-deposit-amt">0</div>
+              <div class="tr-sum-lbl">First Deposit Amount</div>
+            </div>
+          </div>
+
+          <div id="team-report-list" class="tr-cards-list">
+            <div class="tr-empty">Loading team report...</div>
           </div>
         </div>
       </section>

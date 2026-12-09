@@ -81,6 +81,7 @@ const FISH_GAMES = [
 
 // ==================== INITIALIZATION ====================
 document.addEventListener("DOMContentLoaded", async () => {
+  captureInviteFromUrl();
   renderEntryServers();
   initCarousel();
   renderMiniGames();
@@ -118,12 +119,14 @@ function navigateTo(tab) {
   const target = document.getElementById(`view-${tab}`);
   if (target) target.classList.add("active");
 
+  const navTab = tab === "team-report" ? "promote" : tab;
   document.querySelectorAll(".bottom-nav .nav-item").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.tab === tab);
+    btn.classList.toggle("active", btn.dataset.tab === navTab);
   });
 
   const header = document.getElementById("main-header");
-  header.style.display = tab === "game" ? "none" : "flex";
+  header.style.display = tab === "game" || tab === "team-report" ? "none" : "flex";
+  if (tab === "promote") loadPromotionSummary();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -626,17 +629,264 @@ async function claimDailyBonus() {
   openModal("daily-reward-modal");
 }
 
+function captureInviteFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const inv = (params.get("invite") || "").trim();
+    if (inv) {
+      localStorage.setItem("raja_pending_invite", inv);
+    }
+    const saved = localStorage.getItem("raja_pending_invite") || "";
+    const eaInv = document.getElementById("ea-invite");
+    const authInv = document.getElementById("auth-invite");
+    if (eaInv && saved && !eaInv.value) eaInv.value = saved;
+    if (authInv && saved && !authInv.value) authInv.value = saved;
+  } catch (_e) {}
+}
+
+function copyInviteCode() {
+  navigator.clipboard?.writeText(state.profile.inviteCode);
+  showToast(`Invitation code ${state.profile.inviteCode} copied!`);
+}
+
 function copyInviteLink() {
-  const link = `${window.location.origin}/?invite=${state.profile.inviteCode}`;
+  const link = `${window.location.origin}/?invite=${encodeURIComponent(state.profile.inviteCode)}`;
   navigator.clipboard?.writeText(link);
   showToast("Invitation link copied to clipboard!");
 }
 
 function shareInvite(platform) {
-  const link = `${window.location.origin}/?invite=${state.profile.inviteCode}`;
+  const link = `${window.location.origin}/?invite=${encodeURIComponent(state.profile.inviteCode)}`;
   const text = encodeURIComponent(`Join RajaLuck & win daily bonuses! Use code ${state.profile.inviteCode}: ${link}`);
   if (platform === "whatsapp") window.open(`https://wa.me/?text=${text}`, "_blank");
   else if (platform === "telegram") window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`, "_blank");
+}
+
+let teamReportRows = [];
+
+async function fetchTeamReportRows(dateStr = null) {
+  if (window.sbClient && state.user) {
+    const { data, error } = await window.sbClient.rpc("get_team_report", {
+      p_date: dateStr || null
+    });
+    if (error) {
+      showToast(`Team report error: ${error.message}`);
+      return [];
+    }
+    return (data || []).map(r => ({
+      uid: r.uid,
+      level: Number(r.level || 1),
+      deposit_amount: Number(r.deposit_amount || 0),
+      first_deposit_amount: Number(r.first_deposit_amount || 0),
+      bet_amount: Number(r.bet_amount || 0),
+      commission: Number(r.commission || 0),
+      joined_date: r.joined_date || ""
+    }));
+  }
+
+  // Demo Mode local computation (up to 3 levels)
+  const users = getDemoUsers();
+  const bets = JSON.parse(localStorage.getItem("raja_bets") || "[]");
+  const txs = JSON.parse(localStorage.getItem("raja_txs") || "[]");
+  const myCode = String(state.profile.inviteCode || "").toUpperCase();
+  const myUid = String(state.profile.uid || "").toUpperCase();
+
+  const matchesRef = (u, parent) => {
+    const ref = String(u.referred_by || "").trim().toUpperCase();
+    if (!ref) return false;
+    return ref === String(parent.invite_code || "").toUpperCase() || ref === String(parent.uid || "").toUpperCase();
+  };
+
+  const meObj = { invite_code: myCode, uid: myUid };
+  const l1 = users.filter(u => String(u.uid) !== String(state.profile.uid) && matchesRef(u, meObj));
+  const l2 = users.filter(u => l1.some(p => matchesRef(u, p)) && String(u.uid) !== String(state.profile.uid));
+  const l3 = users.filter(u => l2.some(p => matchesRef(u, p)) && String(u.uid) !== String(state.profile.uid));
+
+  const tagged = [
+    ...l1.map(u => ({ user: u, level: 1 })),
+    ...l2.map(u => ({ user: u, level: 2 })),
+    ...l3.map(u => ({ user: u, level: 3 }))
+  ];
+
+  const toLocalYmd = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  const out = [];
+  tagged.forEach(({ user: u, level }) => {
+    const joinedDate = toLocalYmd(u.created_at);
+    const userTxs = txs.filter(t =>
+      (String(t.user_id) === String(u.id) || String(t.user_id) === String(u.uid) || (t.user_email && t.user_email === u.email)) &&
+      String(t.type) === "credit" &&
+      String(t.reason || t.description || "").toLowerCase().startsWith("deposit")
+    );
+    const firstDep = userTxs.length ? userTxs[userTxs.length - 1] : null;
+    const depAmt = userTxs
+      .filter(t => !dateStr || toLocalYmd(t.created_at) === dateStr)
+      .reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
+    const firstDepAmt = firstDep && (!dateStr || toLocalYmd(firstDep.created_at) === dateStr)
+      ? Math.abs(Number(firstDep.amount || 0))
+      : 0;
+
+    const betAmt = bets
+      .filter(b =>
+        (String(b.user_id) === String(u.id) || String(b.user_id) === String(u.uid) || (b.user_email && b.user_email === u.email)) &&
+        (!dateStr || toLocalYmd(b.created_at) === dateStr)
+      )
+      .reduce((s, b) => s + Number(b.amount || 0), 0);
+
+    if (!dateStr || joinedDate === dateStr || depAmt > 0 || betAmt > 0) {
+      const rate = level === 1 ? 0.005 : level === 2 ? 0.002 : 0.001;
+      out.push({
+        uid: u.uid,
+        level,
+        deposit_amount: +depAmt.toFixed(2),
+        first_deposit_amount: +firstDepAmt.toFixed(2),
+        bet_amount: +betAmt.toFixed(2),
+        commission: +(betAmt * rate).toFixed(2),
+        joined_date: joinedDate
+      });
+    }
+  });
+
+  return out;
+}
+
+async function loadPromotionSummary() {
+  const rows = await fetchTeamReportRows(null);
+  const totalComm = rows.reduce((s, r) => s + r.commission, 0);
+  const l1Subs = rows.filter(r => r.level === 1);
+  const l1Deps = l1Subs.filter(r => r.deposit_amount > 0).length;
+  const teamDeps = rows.filter(r => r.deposit_amount > 0).length;
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setText("promo-yesterday-comm", totalComm.toFixed(2));
+  setText("promo-commission", totalComm.toFixed(2));
+  setText("promo-week-comm", totalComm.toFixed(2));
+  setText("promo-total-comm", totalComm.toFixed(2));
+  setText("promo-invites", String(l1Subs.length));
+  setText("promo-total-subs", String(rows.length));
+  setText("promo-l1-deps", String(l1Deps));
+  setText("promo-team-deps", String(teamDeps));
+}
+
+async function openTeamReport(mode = "all") {
+  const dateInput = document.getElementById("tr-date-input");
+  const levelSelect = document.getElementById("tr-level-select");
+  const searchInput = document.getElementById("tr-search-input");
+  if (levelSelect) levelSelect.value = "all";
+  if (searchInput) searchInput.value = "";
+  if (dateInput) {
+    if (mode === "today") {
+      const now = new Date();
+      const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      dateInput.value = ymd;
+    } else {
+      dateInput.value = "";
+    }
+  }
+  navigateTo("team-report");
+  await loadTeamReport();
+}
+
+async function clearTeamReportDate() {
+  const dateInput = document.getElementById("tr-date-input");
+  if (dateInput) dateInput.value = "";
+  await loadTeamReport();
+}
+
+async function loadTeamReport() {
+  const listEl = document.getElementById("team-report-list");
+  if (listEl) listEl.innerHTML = `<div class="tr-empty">Loading team report...</div>`;
+  const dateVal = document.getElementById("tr-date-input")?.value || "";
+  teamReportRows = await fetchTeamReportRows(dateVal || null);
+  renderTeamReportList();
+}
+
+function renderTeamReportList() {
+  const q = (document.getElementById("tr-search-input")?.value || "").trim().toLowerCase();
+  const lvl = document.getElementById("tr-level-select")?.value || "all";
+
+  const filtered = teamReportRows.filter(r => {
+    const matchLevel = lvl === "all" || String(r.level) === String(lvl);
+    const matchUid = !q || String(r.uid || "").toLowerCase().includes(q);
+    return matchLevel && matchUid;
+  });
+
+  const depositors = filtered.filter(r => r.deposit_amount > 0).length;
+  const depositAmt = filtered.reduce((s, r) => s + r.deposit_amount, 0);
+  const bettors = filtered.filter(r => r.bet_amount > 0).length;
+  const betAmt = filtered.reduce((s, r) => s + r.bet_amount, 0);
+  const firstDeps = filtered.filter(r => r.first_deposit_amount > 0).length;
+  const firstDepAmt = filtered.reduce((s, r) => s + r.first_deposit_amount, 0);
+
+  const fmtAmt = (n) => Number.isInteger(n) ? String(n) : n.toFixed(2);
+  document.getElementById("tr-depositors").textContent = String(depositors);
+  document.getElementById("tr-deposit-amt").textContent = fmtAmt(depositAmt);
+  document.getElementById("tr-bettors").textContent = String(bettors);
+  document.getElementById("tr-bet-amt").textContent = fmtAmt(betAmt);
+  document.getElementById("tr-first-depositors").textContent = String(firstDeps);
+  document.getElementById("tr-first-deposit-amt").textContent = fmtAmt(firstDepAmt);
+
+  const listEl = document.getElementById("team-report-list");
+  if (!listEl) return;
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="tr-empty">No referral members found yet. Share your invitation link/code to invite friends!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(r => `
+    <div class="tr-user-card">
+      <div class="tr-uc-head">
+        <span>UID:${escapeHtmlSafe(r.uid)}</span>
+        <button class="tr-copy-uid" onclick="copyTextVal('${escapeHtmlSafe(r.uid)}')" title="Copy UID">❐</button>
+      </div>
+      <div class="tr-uc-row">
+        <span class="tr-uc-lbl">friends level</span>
+        <span class="tr-uc-val dark">${r.level}</span>
+      </div>
+      <div class="tr-uc-row">
+        <span class="tr-uc-lbl">Deposit Amount</span>
+        <span class="tr-uc-val">${fmtAmt(r.deposit_amount)}</span>
+      </div>
+      <div class="tr-uc-row">
+        <span class="tr-uc-lbl">Bet Amount</span>
+        <span class="tr-uc-val">${fmtAmt(r.bet_amount)}</span>
+      </div>
+      <div class="tr-uc-row">
+        <span class="tr-uc-lbl">commission</span>
+        <span class="tr-uc-val">${fmtAmt(r.commission)}</span>
+      </div>
+      <div class="tr-uc-row">
+        <span class="tr-uc-lbl">Time</span>
+        <span class="tr-uc-val muted">${escapeHtmlSafe(r.joined_date || "—")}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function copyTextVal(val) {
+  navigator.clipboard?.writeText(val);
+  showToast(`Copied ${val}`);
+}
+
+function escapeHtmlSafe(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 // ==================== DEMO MODE USER REGISTRY SYNC ====================
@@ -680,6 +930,7 @@ function syncCurrentDemoUser(pullFromDb = false) {
     state.profile.uid = existing.uid;
     if (pullFromDb) {
       state.profile.balance = Number(existing.balance || 0);
+      if (existing.invite_code) state.profile.inviteCode = existing.invite_code;
       localStorage.setItem("raja_demo_balance", String(state.profile.balance));
       if (existing.email && state.profile.email === "Guest Player") {
         state.profile.email = existing.email;
@@ -692,12 +943,16 @@ function syncCurrentDemoUser(pullFromDb = false) {
       saveDemoUsers(users);
     }
   } else {
+    const newCode = `RAJA${String(curUid).slice(-6)}`;
+    state.profile.inviteCode = newCode;
+    const pendingRef = (localStorage.getItem("raja_pending_invite") || "").trim();
     const newUser = {
       id: `demo-${curUid}`,
       uid: curUid,
       email: state.profile.email || "Guest Player",
       balance: Number(state.profile.balance || 1000),
-      invite_code: state.profile.inviteCode || "RAJA7788",
+      invite_code: newCode,
+      referred_by: pendingRef && pendingRef.toUpperCase() !== newCode.toUpperCase() ? pendingRef : "",
       status: "active",
       created_at: new Date().toISOString()
     };
@@ -799,8 +1054,13 @@ async function handleAuthSubmit(e) {
     return;
   }
 
+  const referredBy = (document.getElementById("auth-invite")?.value || localStorage.getItem("raja_pending_invite") || "").trim();
   const res = state.authMode === "register"
-    ? await window.sbClient.auth.signUp({ email, password })
+    ? await window.sbClient.auth.signUp({
+        email,
+        password,
+        options: referredBy ? { data: { referred_by: referredBy } } : undefined
+      })
     : await window.sbClient.auth.signInWithPassword({ email, password });
 
   if (res.error) {
@@ -1088,7 +1348,10 @@ async function submitEntryAuth(e) {
     }
   }
 
-  const inviteCode = (document.getElementById("ea-invite")?.value || "").trim() || "RAJA7788";
+  const referredBy = (document.getElementById("ea-invite")?.value || localStorage.getItem("raja_pending_invite") || "").trim();
+  if (entryIsRegister && referredBy) {
+    localStorage.setItem("raja_pending_invite", referredBy);
+  }
   const pseudoEmail = `${phone}@rajaluck.app`;
 
   if (window.sbClient) {
@@ -1096,7 +1359,7 @@ async function submitEntryAuth(e) {
       ? await window.sbClient.auth.signUp({
           email: pseudoEmail,
           password: pass,
-          options: { data: { invite_code: inviteCode } }
+          options: referredBy ? { data: { referred_by: referredBy } } : undefined
         })
       : await window.sbClient.auth.signInWithPassword({ email: pseudoEmail, password: pass });
 
@@ -1124,6 +1387,7 @@ async function submitEntryAuth(e) {
     if (existing) {
       state.profile.uid = existing.uid;
       state.profile.balance = Number(existing.balance || 1000);
+      if (existing.invite_code) state.profile.inviteCode = existing.invite_code;
       localStorage.setItem("raja_current_uid", existing.uid);
     } else {
       state.profile.uid = String(Math.floor(1000000 + Math.random() * 9000000));
@@ -1131,6 +1395,7 @@ async function submitEntryAuth(e) {
     }
     syncCurrentDemoUser(false);
   }
+  localStorage.removeItem("raja_pending_invite");
   enterMainApp();
   showToast(entryIsRegister ? "Account registered! Welcome to RAJALUCK." : "Welcome back to RAJALUCK!");
 }
