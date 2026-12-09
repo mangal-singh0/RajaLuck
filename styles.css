@@ -27,6 +27,7 @@ body {
   display: flex;
   justify-content: center;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 /* ==================== STEP 1: LANDING PAGE ==================== */
@@ -3340,7 +3341,7 @@ body {
   opacity: 0;
   pointer-events: none;
   transition: all 0.25s ease;
-  z-index: 200;
+  z-index: 9999;
   max-width: 360px;
   text-align: center;
 }

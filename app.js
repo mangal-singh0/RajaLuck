@@ -92,10 +92,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   startCountdownLoop();
   await initAuth();
   updateUI();
-
-  if (localStorage.getItem("raja_logged_in") === "1") {
-    enterMainApp();
-  }
 });
 
 // ==================== HERO CAROUSEL ====================
@@ -726,16 +722,28 @@ async function initAuth() {
     const savedBal = localStorage.getItem("raja_demo_balance");
     if (savedBal !== null) state.profile.balance = parseFloat(savedBal);
     syncCurrentDemoUser(true);
+    if (localStorage.getItem("raja_logged_in") === "1") {
+      enterMainApp();
+    }
     return;
   }
 
   hint.textContent = "Connected to Supabase Cloud Auth & Postgres.";
   const { data: { session } } = await window.sbClient.auth.getSession();
-  if (session?.user) await loadUserProfile(session.user);
+  if (session?.user) {
+    const ok = await loadUserProfile(session.user);
+    if (ok) {
+      localStorage.setItem("raja_logged_in", "1");
+      enterMainApp();
+    }
+  } else {
+    localStorage.removeItem("raja_logged_in");
+  }
 
-  window.sbClient.auth.onAuthStateChange(async (_event, session) => {
-    if (session?.user) await loadUserProfile(session.user);
-    else {
+  window.sbClient.auth.onAuthStateChange(async (event, session) => {
+    if (session?.user) {
+      await loadUserProfile(session.user);
+    } else if (event === "SIGNED_OUT") {
       state.user = null;
       state.profile = { uid: "804219", email: "Guest Player", balance: 1000, inviteCode: "RAJA7788" };
       updateUI();
@@ -747,6 +755,15 @@ async function loadUserProfile(user) {
   state.user = user;
   const { data } = await window.sbClient.from("profiles").select("*").eq("id", user.id).single();
   if (data) {
+    if (data.status === "blocked") {
+      await window.sbClient.auth.signOut();
+      localStorage.removeItem("raja_logged_in");
+      state.user = null;
+      state.profile = { uid: "804219", email: "Guest Player", balance: 1000, inviteCode: "RAJA7788" };
+      updateUI();
+      showToast("Account blocked! Contact Admin.");
+      return false;
+    }
     state.profile = {
       uid: data.uid || user.id.slice(0, 6).toUpperCase(),
       email: user.email,
@@ -755,6 +772,7 @@ async function loadUserProfile(user) {
     };
   }
   updateUI();
+  return true;
 }
 
 function switchAuthMode(mode, el) {
@@ -794,11 +812,15 @@ async function handleAuthSubmit(e) {
 }
 
 async function handleLogout() {
+  cancelSplashTimers();
   if (window.sbClient) await window.sbClient.auth.signOut();
   localStorage.removeItem("raja_logged_in");
   state.user = null;
   state.profile.email = "Guest Player";
   document.getElementById("app-shell").style.display = "none";
+  document.getElementById("entry-landing").classList.remove("active");
+  document.getElementById("entry-splash").classList.remove("active");
+  setEntryAuthMode(false);
   document.getElementById("entry-auth").classList.add("active");
   showToast("Logged out");
 }
@@ -875,7 +897,10 @@ function updateUI() {
   const nameEl = document.getElementById("profile-name");
   const uidEl = document.getElementById("profile-uid");
   const loginEl = document.getElementById("last-login-time");
-  if (nameEl) nameEl.textContent = state.user ? state.profile.email.split("@")[0].toUpperCase() : "MEMBERNNGG0I5I";
+  if (nameEl) {
+    const label = state.user ? state.profile.email : state.profile.email !== "Guest Player" ? state.profile.email : "MEMBERNNGG0I5I";
+    nameEl.textContent = label.includes("@") ? label.split("@")[0].toUpperCase() : label.toUpperCase();
+  }
   if (uidEl) uidEl.textContent = state.profile.uid;
   if (loginEl) loginEl.textContent = `Last Login Time: ${new Date().toISOString().slice(0, 19).replace("T", " ")}`;
 
@@ -965,6 +990,19 @@ const SERVER_MIRRORS = [
 
 let entryIsRegister = true;
 let dailyPopupTimerStarted = false;
+let splashIntervalId = null;
+let splashTimeoutId = null;
+
+function cancelSplashTimers() {
+  if (splashIntervalId) {
+    clearInterval(splashIntervalId);
+    splashIntervalId = null;
+  }
+  if (splashTimeoutId) {
+    clearTimeout(splashTimeoutId);
+    splashTimeoutId = null;
+  }
+}
 
 function renderEntryServers() {
   const grid = document.getElementById("el-servers-grid");
@@ -979,6 +1017,9 @@ function renderEntryServers() {
 }
 
 function startSplashToAuth() {
+  cancelSplashTimers();
+  document.getElementById("app-shell").style.display = "none";
+  document.getElementById("entry-auth").classList.remove("active");
   document.getElementById("entry-landing").classList.remove("active");
   const splash = document.getElementById("entry-splash");
   splash.classList.add("active");
@@ -986,14 +1027,17 @@ function startSplashToAuth() {
   let pct = 0;
   const fill = document.getElementById("es-bar-fill");
   const pctTxt = document.getElementById("es-pct");
-  const iv = setInterval(() => {
+  splashIntervalId = setInterval(() => {
     pct = Math.min(100, pct + 7);
     if (fill) fill.style.width = `${pct}%`;
     if (pctTxt) pctTxt.textContent = `${pct}%`;
     if (pct >= 100) {
-      clearInterval(iv);
-      setTimeout(() => {
+      clearInterval(splashIntervalId);
+      splashIntervalId = null;
+      splashTimeoutId = setTimeout(() => {
+        splashTimeoutId = null;
         splash.classList.remove("active");
+        document.getElementById("app-shell").style.display = "none";
         document.getElementById("entry-auth").classList.add("active");
       }, 220);
     }
@@ -1001,12 +1045,15 @@ function startSplashToAuth() {
 }
 
 function backToLanding() {
+  cancelSplashTimers();
+  document.getElementById("app-shell").style.display = "none";
+  document.getElementById("entry-splash").classList.remove("active");
   document.getElementById("entry-auth").classList.remove("active");
   document.getElementById("entry-landing").classList.add("active");
 }
 
-function toggleEntryAuthMode() {
-  entryIsRegister = !entryIsRegister;
+function setEntryAuthMode(isRegister) {
+  entryIsRegister = isRegister;
   document.getElementById("ea-heading").textContent = entryIsRegister ? "create your account" : "Log in";
   document.getElementById("ea-sub").textContent = entryIsRegister ? "i have account" : "Please log in with your phone number";
   document.getElementById("ea-confirm-wrap").style.display = entryIsRegister ? "block" : "none";
@@ -1014,27 +1061,59 @@ function toggleEntryAuthMode() {
   document.getElementById("ea-switch-btn").textContent = entryIsRegister ? "log in" : "register";
 }
 
+function toggleEntryAuthMode() {
+  setEntryAuthMode(!entryIsRegister);
+}
+
 async function submitEntryAuth(e) {
   e.preventDefault();
-  const phone = document.getElementById("ea-phone").value.trim();
+  const phone = document.getElementById("ea-phone").value.replace(/\s+/g, "").trim();
   const pass = document.getElementById("ea-pass").value;
+
+  if (!phone) {
+    showToast("Please enter a valid phone number.");
+    return;
+  }
 
   if (entryIsRegister) {
     const pass2 = document.getElementById("ea-pass2").value;
-    if (pass2 && pass !== pass2) {
+    if (pass !== pass2) {
       showToast("Passwords do not match!");
+      return;
+    }
+    const agree = document.getElementById("ea-agree");
+    if (agree && !agree.checked) {
+      showToast("Please agree to the Privacy Agreement.");
       return;
     }
   }
 
+  const inviteCode = (document.getElementById("ea-invite")?.value || "").trim() || "RAJA7788";
   const pseudoEmail = `${phone}@rajaluck.app`;
+
   if (window.sbClient) {
     const res = entryIsRegister
-      ? await window.sbClient.auth.signUp({ email: pseudoEmail, password: pass })
+      ? await window.sbClient.auth.signUp({
+          email: pseudoEmail,
+          password: pass,
+          options: { data: { invite_code: inviteCode } }
+        })
       : await window.sbClient.auth.signInWithPassword({ email: pseudoEmail, password: pass });
+
     if (res.error) {
       showToast(res.error.message);
       return;
+    }
+
+    if (entryIsRegister && !res.data?.session) {
+      showToast("Registered! Turn OFF 'Confirm email' in Supabase Auth, then log in.");
+      setEntryAuthMode(false);
+      return;
+    }
+
+    if (res.data?.session?.user) {
+      const ok = await loadUserProfile(res.data.session.user);
+      if (!ok) return;
     }
   }
 
@@ -1057,6 +1136,7 @@ async function submitEntryAuth(e) {
 }
 
 function enterMainApp() {
+  cancelSplashTimers();
   document.getElementById("entry-landing").classList.remove("active");
   document.getElementById("entry-splash").classList.remove("active");
   document.getElementById("entry-auth").classList.remove("active");
