@@ -787,7 +787,7 @@ async function loadPromotionSummary() {
   setText("promo-team-deps", String(teamDeps));
 }
 
-async function openTeamReport(mode = "all") {
+async function openTeamReport(mode = "yesterday") {
   const dateInput = document.getElementById("tr-date-input");
   const levelSelect = document.getElementById("tr-level-select");
   const searchInput = document.getElementById("tr-search-input");
@@ -796,10 +796,15 @@ async function openTeamReport(mode = "all") {
   if (dateInput) {
     if (mode === "today") {
       const now = new Date();
-      const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      dateInput.value = ymd;
+      dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    } else if (mode === "all") {
+      const yest = new Date();
+      yest.setDate(yest.getDate() - 1);
+      dateInput.value = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(yest.getDate()).padStart(2, "0")}`;
     } else {
-      dateInput.value = "";
+      const yest = new Date();
+      yest.setDate(yest.getDate() - 1);
+      dateInput.value = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(yest.getDate()).padStart(2, "0")}`;
     }
   }
   navigateTo("team-report");
