@@ -1409,6 +1409,7 @@ function enterMainApp() {
   document.getElementById("entry-splash").classList.remove("active");
   document.getElementById("entry-auth").classList.remove("active");
   document.getElementById("app-shell").style.display = "flex";
+  navigateTo("home");
   updateUI();
 
   if (!dailyPopupTimerStarted) {
