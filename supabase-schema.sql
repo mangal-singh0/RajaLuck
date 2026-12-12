@@ -173,7 +173,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_uid text := upper(substr(replace(new.id::text, '-', ''), 1, 8));
+  v_uid text := lpad((1000000 + floor(random() * 9000000)::bigint)::text, 7, '0');
   v_own_code text := 'RAJA' || upper(substr(replace(new.id::text, '-', ''), 1, 6));
   v_ref text := nullif(upper(trim(coalesce(new.raw_user_meta_data ->> 'referred_by', new.raw_user_meta_data ->> 'invite_code', ''))), '');
 begin
@@ -516,7 +516,7 @@ grant execute on function public.get_team_report(date) to authenticated;
 insert into public.profiles (id, uid, email, balance, invite_code, status)
 select
   u.id,
-  upper(substr(replace(u.id::text, '-', ''), 1, 8)),
+  lpad((1000000 + (('x' || substr(replace(u.id::text, '-', ''), 1, 8))::bit(32)::bigint % 9000000))::text, 7, '0'),
   coalesce(u.email, u.phone, ''),
   1000.00,
   'RAJA' || upper(substr(replace(u.id::text, '-', ''), 1, 6)),
@@ -524,6 +524,10 @@ select
 from auth.users u
 where not exists (select 1 from public.profiles p where p.id = u.id)
 on conflict do nothing;
+
+update public.profiles
+set uid = lpad((1000000 + abs(('x' || substr(replace(id::text, '-', ''), 1, 8))::bit(32)::bigint % 9000000))::text, 7, '0')
+where uid !~ '^[0-9]+$';
 
 update public.profiles
 set invite_code = 'RAJA' || upper(substr(replace(id::text, '-', ''), 1, 6))
