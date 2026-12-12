@@ -759,8 +759,17 @@ async function fetchTeamReportRows(dateStr = null) {
 }
 
 async function loadPromotionSummary() {
-  const rows = await fetchTeamReportRows(null);
+  const yest = new Date();
+  yest.setDate(yest.getDate() - 1);
+  const yesterdayYmd = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, "0")}-${String(yest.getDate()).padStart(2, "0")}`;
+
+  const [rows, yestRows] = await Promise.all([
+    fetchTeamReportRows(null),
+    fetchTeamReportRows(yesterdayYmd)
+  ]);
+
   const totalComm = rows.reduce((s, r) => s + r.commission, 0);
+  const yesterdayComm = yestRows.reduce((s, r) => s + r.commission, 0);
   const l1Subs = rows.filter(r => r.level === 1);
   const l1Deps = l1Subs.filter(r => r.deposit_amount > 0).length;
   const teamDeps = rows.filter(r => r.deposit_amount > 0).length;
@@ -769,7 +778,7 @@ async function loadPromotionSummary() {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   };
-  setText("promo-yesterday-comm", totalComm.toFixed(2));
+  setText("promo-yesterday-comm", yesterdayComm.toFixed(2));
   setText("promo-commission", totalComm.toFixed(2));
   setText("promo-week-comm", totalComm.toFixed(2));
   setText("promo-total-comm", totalComm.toFixed(2));
